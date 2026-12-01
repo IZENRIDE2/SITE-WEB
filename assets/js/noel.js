@@ -59,28 +59,62 @@
     gar.setAttribute("aria-hidden", "true"); bou.setAttribute("aria-hidden", "true");
     tete.appendChild(gar); tete.appendChild(bou);
 
+    /* Hasard reproductible : la même largeur d'écran donne toujours la même guirlande */
+    var alea = function (graine) {
+      return function () {
+        graine = graine + 0x6D2B79F5 | 0;
+        var t = Math.imul(graine ^ graine >>> 15, 1 | graine);
+        t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      };
+    };
+    /* Points d'accroche irréguliers, puis courbes qui pendent plus ou moins */
+    var cable = function (W, r, pasMin, pasMax, y0, flottement, creuxMin, creuxMax) {
+      var a = [], x = -r() * pasMin;
+      for (;;) { a.push([x, y0 + (r() - .5) * flottement]); if (x > W + 10) break; x += pasMin + r() * (pasMax - pasMin); }
+      var d = "M" + f1(a[0][0]) + " " + f1(a[0][1]), segs = [];
+      for (var i = 0; i < a.length - 1; i++) {
+        var p = a[i], q = a[i + 1], portee = q[0] - p[0], creux = creuxMin + r() * (creuxMax - creuxMin);
+        var cx = (p[0] + q[0]) / 2 + (r() - .5) * portee * .14, cy = (p[1] + q[1]) / 2 + 2 * creux;
+        d += " Q" + f1(cx) + " " + f1(cy) + " " + f1(q[0]) + " " + f1(q[1]);
+        segs.push([p[0], p[1], cx, cy, q[0], q[1]]);
+      }
+      return { d: d, segs: segs };
+    };
+    var surCourbe = function (s, t) {
+      var u = 1 - t;
+      return [u * u * s[0] + 2 * u * t * s[2] + t * t * s[4], u * u * s[1] + 2 * u * t * s[3] + t * t * s[5]];
+    };
+    var led = function (x, y, rayon, bleu, halo, doux, r) {
+      var cls = bleu ? "trail" : "ink", tw = r() < .24;
+      return (halo ? '<circle cx="' + f1(x) + '" cy="' + f1(y) + '" r="' + f1(rayon * 3.2) + '" fill="url(#noel-h-' + cls + ')" opacity="' + halo + '"/>' : "") +
+        '<circle cx="' + f1(x) + '" cy="' + f1(y) + '" r="' + f1(rayon) + '" class="nf-' + cls + (tw ? ' noel-scintille' : '') + '"' +
+        (tw ? ' style="--d:' + f1(1.6 + r() * 2.4) + 's;--t:-' + f1(r() * 4) + 's"' : '') + (doux ? ' opacity="' + doux + '"' : '') + '/>';
+    };
+
+    /* Fil de micro-LED : deux brins fins, drapés de façon irrégulière */
+    var microLed = function (W, r) {
+      var out = "", brins = [[150, 230, 3, 4, 5, 11, .5], [120, 190, 1, 3, 8, 17, 1]];
+      brins.forEach(function (b, n) {
+        var c = cable(W, r, b[0], b[1], b[2], b[3], b[4], b[5]), arriere = n === 0;
+        out += '<path class="noel-fil-fin" d="' + c.d + '"' + (arriere ? ' opacity=".55"' : '') + '/>';
+        c.segs.forEach(function (s) {
+          var nb = Math.max(2, Math.round((s[4] - s[0]) / (arriere ? 19 : 15)));
+          for (var i = 0; i < nb; i++) {
+            var p = surCourbe(s, (i + .5 + (r() - .5) * .55) / nb);
+            if (p[0] < -6 || p[0] > W + 6) continue;
+            out += led(p[0], p[1] + .8, (arriere ? 1.05 : 1.35) + r() * (arriere ? .45 : .7), r() < .2, arriere ? .3 : .55, arriere ? .7 : 0, r);
+          }
+        });
+      });
+      return out;
+    };
+
     var guirlande = function () {
       var W = Math.round(tete.getBoundingClientRect().width);
       if (!W || W === largeur) return;
       largeur = W;
-      var petit = W < 700, pas = petit ? 58 : 92, creux = petit ? 8 : 10;
-      var n = Math.ceil(W / pas) + 1, x0 = -((n * pas - W) / 2), ts = petit ? [.28, .72] : [.25, .5, .75];
-      var d = "M" + f1(x0) + " 0", amp = "", k = 0;
-      for (var i = 0; i < n; i++) {
-        var a = x0 + i * pas;
-        d += " Q" + f1(a + pas / 2) + " " + 2 * creux + " " + f1(a + pas) + " 0";
-        for (var j = 0; j < ts.length; j++) {
-          var t = ts[j], x = a + pas * t, y = 4 * (1 - t) * t * creux;
-          if (x < -12 || x > W + 12) continue;
-          var col = COUL[k % 4];
-          amp += '<g class="noel-ampoule" style="--d:' + f1(2.4 + (k * 37 % 19) / 10) + 's;--t:-' + f1((k * 53 % 31) / 10) + 's"' +
-            ' transform="translate(' + f1(x) + ' ' + f1(y) + ')"><circle cy="11" r="18" fill="url(#noel-h-' + col + ')"/>' +
-            '<rect x="-2.6" y="0" width="5.2" height="4.8" rx="1" class="nf-strong"/>' +
-            '<ellipse cy="10.8" rx="4.4" ry="6.6" class="nf-' + col + '"/></g>';
-          k++;
-        }
-      }
-      gar.innerHTML = '<svg width="' + W + '" height="52" viewBox="0 0 ' + W + ' 52"><path class="noel-fil" d="' + d + '"/>' + amp + '</svg>';
+      gar.innerHTML = '<svg width="' + W + '" height="44" viewBox="0 0 ' + W + ' 44">' + microLed(W, alea(20261201)) + '</svg>';
       boules(W);
     };
 

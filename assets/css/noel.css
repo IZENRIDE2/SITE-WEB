@@ -24,11 +24,12 @@ html.noel{
 .st-metal1{stop-color:var(--noel-metal-1)}.st-metal2{stop-color:var(--noel-metal-2)}.st-metal3{stop-color:var(--noel-metal-3)}
 .noel-defs{position:absolute;width:0;height:0;overflow:hidden}
 
-/* ---------- Guirlande lumineuse sous l'en-tête ---------- */
-.noel-guirlande{position:absolute;left:0;right:0;top:100%;height:52px;pointer-events:none}
+/* ---------- Guirlande lumineuse sous l'en-tête : fil de micro-LED ---------- */
+.noel-guirlande{position:absolute;left:0;right:0;top:100%;height:44px;pointer-events:none}
 .noel-guirlande svg{position:absolute;left:0;top:-1px;overflow:visible}
-.noel-fil{fill:none;stroke:var(--noel-strong);stroke-width:1.5}
-.noel-ampoule{animation:noel-scintille var(--d,3s) ease-in-out var(--t,0s) infinite}
+.noel-fil-fin{fill:none;stroke:var(--mute);stroke-opacity:.45;stroke-width:.8}
+.noel-scintille{animation:noel-scintille-doux var(--d,3s) ease-in-out var(--t,0s) infinite}
+@keyframes noel-scintille-doux{0%,100%{opacity:1}50%{opacity:.45}}
 @keyframes noel-scintille{0%,100%{opacity:1}50%{opacity:.3}}
 
 /* ---------- Boules suspendues (grands écrans, dans les marges) ---------- */
@@ -70,12 +71,12 @@ html.noel footer{border-top-color:transparent}
 @media (max-width:600px){.noel-carte{font-size:.9rem;padding:14px 48px 14px 14px}.noel-carte b{font-size:1.05rem}.noel-carte .noel-astuce{display:none}}
 
 /* ---------- Pause demandée par le bouton ---------- */
-html.noel-pause .noel-ampoule,html.noel-pause .noel-boule,html.noel-pause .noel-lumiere,html.noel-pause .noel-etoile{animation-play-state:paused}
+html.noel-pause .noel-scintille,html.noel-pause .noel-boule,html.noel-pause .noel-lumiere,html.noel-pause .noel-etoile{animation-play-state:paused}
 html.noel-pause .noel-neige{display:none}
 
 /* ---------- « Réduire les animations » : décor fixe ---------- */
 @media (prefers-reduced-motion:reduce){
-  .noel-ampoule,.noel-boule,.noel-lumiere,.noel-etoile,.noel-carte{animation:none}
+  .noel-scintille,.noel-boule,.noel-lumiere,.noel-etoile,.noel-carte{animation:none}
   .noel-neige{display:none}
   .noel-bouton:hover{transform:none}
 }
