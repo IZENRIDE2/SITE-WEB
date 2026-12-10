@@ -250,7 +250,9 @@ function izr_courriel(string $a, string $objet, string $texte, array $pieces = [
             . 'Content-Disposition: attachment; filename="' . $p['nom'] . "\"\r\n\r\n" . chunk_split(base64_encode($p['contenu']));
     }
     $corps .= '--' . $limite . "--\r\n";
-    $entetes = "From: IzenRide <support@izenride.com>\r\nReply-To: support@izenride.com\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"" . $limite . '"';
+    // Expéditeur sur izenride.fr (domaine rattaché à l'hébergement) : le relais d'OVH refuse support@izenride.com
+    // (« From header domain does not align with authenticated domain », 2026-12-10). Les réponses vont au support.
+    $entetes = "From: IzenRide <site@izenride.fr>\r\nReply-To: support@izenride.com\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"" . $limite . '"';
     return @mail($a, mb_encode_mimeheader($objet, 'UTF-8', 'B', "\r\n"), $corps, $entetes);
 }
 

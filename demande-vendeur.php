@@ -13,7 +13,10 @@
 declare(strict_types=1);
 
 const IZR_VD_DESTINATAIRE = 'direction@izenride.com';
-const IZR_VD_EXPEDITEUR = 'IzenRide <support@izenride.com>';   // même expéditeur que l'Espace pro
+/* Expéditeur sur izenride.fr, le domaine rattaché à l'hébergement : le relais d'OVH refuse tout autre domaine
+   (« 550 5.7.1 Rejected by policy: From header domain does not align with authenticated domain », mesuré le
+   2026-12-10 avec support@izenride.com). Les réponses partent vers le demandeur (Reply-To). */
+const IZR_VD_EXPEDITEUR = 'IzenRide <site@izenride.fr>';
 const IZR_VD_ESSAIS_MAX = 5;      // demandes acceptées par adresse IP…
 const IZR_VD_FENETRE = 3600;      // …par heure
 
