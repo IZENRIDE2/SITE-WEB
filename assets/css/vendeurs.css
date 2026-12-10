@@ -1,0 +1,51 @@
+/* ==========================================================================
+   IzenRide – espace vendeurs (marketplace) : exemple d'annonce et formulaire
+   Chargée après site.css et page.css. Couleurs : variables de la charte uniquement.
+   ========================================================================== */
+:root{--vd-line-strong:#2A2E37} /* color.line.strong (tokens.json) */
+
+/* Exemple d'annonce (illustration de l'en-tête) */
+.vente-carte{position:relative;justify-self:center;width:min(340px,100%);border-radius:var(--r-lg);border:1px solid var(--line);background:linear-gradient(180deg,var(--deck),var(--asphalt));overflow:hidden;box-shadow:0 30px 60px -30px #000}
+.vc-photo{position:relative;aspect-ratio:4/3;display:grid;place-items:center;background:radial-gradient(120% 90% at 50% 20%,color-mix(in srgb,var(--signal) 26%,var(--deck)),var(--asphalt))}
+.vc-photo svg{width:46%;height:auto;color:var(--trail)}
+.vc-badge{position:absolute;top:12px;left:12px;padding:6px 10px;border-radius:var(--r-sm);background:var(--action);color:#fff;font-size:.82rem;font-weight:600}
+.vc-corps{display:grid;gap:6px;padding:16px 18px 18px}
+.vc-cat{color:var(--mute);font-size:.82rem;text-transform:uppercase;letter-spacing:.08em}
+.vc-corps b{font-size:1.12rem;font-weight:600;color:var(--ink)}
+.vc-prix{font:700 1.4rem/1.1 var(--body);color:var(--ink)}
+.vc-infos{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0;padding:0;list-style:none}
+.vc-infos li{padding:5px 9px;border-radius:var(--r-sm);border:1px solid var(--line);font-size:.84rem;color:var(--ink)}
+.vc-vendeur{margin-top:6px;color:var(--mute);font-size:.9rem}
+.vc-vendeur b{font-size:.9rem;color:var(--glow)}
+.vc-legende{display:block;padding:10px 18px;border-top:1px solid var(--line);color:var(--mute);font-size:.82rem}
+
+/* Catégories */
+.prose .cats{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 0;padding:0;list-style:none}  /* .prose : l'emporte sur « .prose ul » de page.css */
+.cats li{padding:10px 16px;border-radius:var(--r-md);border:1px solid var(--line);background:var(--asphalt);color:var(--ink);font-weight:500}
+.page .band.alt .cats li{background:var(--deck)}
+
+/* Formulaire de demande d'agrément */
+.form-vendeur{display:grid;gap:22px;margin-top:34px;padding:clamp(20px,3.5vw,36px);border-radius:var(--r-lg);border:1px solid var(--line);background:var(--asphalt)}
+.page .band.alt .form-vendeur{background:var(--deck)}
+.fv-grille{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 22px}
+.fv-grille .large{grid-column:1/-1}
+@media (max-width:700px){.fv-grille{grid-template-columns:1fr}}
+.fv-champ{display:grid;gap:8px;min-width:0;align-content:start}  /* un champ voisin plus haut n'étire pas celui-ci */
+.fv-champ label,.fv-champ legend{color:var(--ink);font-weight:600;font-size:.95rem}
+.fv-champ .aide{color:var(--mute);font-size:.88rem;line-height:1.5}
+.fv-champ input,.fv-champ select,.fv-champ textarea{width:100%;min-height:46px;padding:11px 14px;border-radius:var(--r-md);border:1px solid var(--vd-line-strong);background:var(--night);color:var(--ink);font:400 1rem/1.4 var(--body)}
+.fv-champ textarea{min-height:140px;resize:vertical}
+.fv-champ select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);background-position:calc(100% - 20px) 50%,calc(100% - 14px) 50%;background-size:6px 6px;background-repeat:no-repeat;padding-right:40px}
+.fv-champ input::placeholder,.fv-champ textarea::placeholder{color:var(--mute);opacity:.8}
+.fv-champ input:focus-visible,.fv-champ select:focus-visible,.fv-champ textarea:focus-visible,.fv-coche input:focus-visible{outline:2px solid var(--glow);outline-offset:3px;border-color:var(--glow)}
+.fv-champ .req{color:var(--glow)}
+fieldset.fv-champ{margin:0;padding:0;border:0}
+.fv-cases{display:flex;flex-wrap:wrap;gap:10px}
+.fv-cases label{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:8px 14px;border-radius:var(--r-md);border:1px solid var(--line);background:var(--night);font-weight:500;cursor:pointer}
+.fv-cases input{width:18px;height:18px;min-height:0;accent-color:var(--action);margin:0}
+.fv-coche{display:flex;align-items:flex-start;gap:12px;color:var(--ink);line-height:1.55}
+.fv-coche input{flex:none;width:20px;height:20px;margin-top:2px;accent-color:var(--action)}
+.fv-pot{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.fv-bas{display:flex;flex-wrap:wrap;align-items:center;gap:16px 24px}
+.fv-bas .btn{min-height:48px}
+.fv-bas p{margin:0;color:var(--mute);font-size:.9rem;max-width:52ch}

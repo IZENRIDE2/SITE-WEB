@@ -61,6 +61,13 @@ p{margin:0}
 .top .btn{min-height:42px;padding:0 20px}
 .progress{position:absolute;left:0;bottom:-1px;height:2px;width:100%;transform-origin:left;transform:scaleX(0);background:linear-gradient(90deg,var(--signal),var(--glow))}
 @media (max-width:900px){.nav{display:none}.top .btn{margin-left:auto}}
+/* Libellés jamais coupés, marque jamais comprimée. Sous 1100 px, l'en-tête se resserre et les liens marqués
+   .nav-large (Espace vendeurs) ne restent que dans le pied de page : sept liens n'y tiennent pas sur une ligne. */
+.brand{flex:none}
+.nav a{white-space:nowrap}
+@media (max-width:1180px){.nav{gap:22px}}
+@media (max-width:1100px){.top .wrap{gap:20px}.nav{gap:18px}.nav .nav-large{display:none}}
+@media (max-width:1000px){.nav{gap:14px}}
 
 /* ===== Hero : la route ===== */
 .hero{position:relative;min-height:min(980px,100svh);display:grid;grid-template-rows:1fr auto;overflow:hidden;isolation:isolate;background:radial-gradient(70% 50% at 60% 70%,rgba(47,123,255,.14) 0%,transparent 70%),#000}
