@@ -56,7 +56,7 @@ if ($etat !== 'valide') {
 <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
 <link rel="preload" href="/assets/fonts/barlow-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/fonts.css?v=20261020">
-<link rel="stylesheet" href="/assets/css/site.css?v=20261210">
+<link rel="stylesheet" href="/assets/css/site.css?v=20261210b">
 <link rel="stylesheet" href="/assets/css/page.css?v=20261102">
 <style>
 .qr-accueil{max-width:560px;margin:calc(68px + clamp(40px,10vw,96px)) auto clamp(48px,10vw,112px);padding:0 20px;text-align:center}

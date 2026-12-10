@@ -56,7 +56,7 @@ function izr_vd_page(string $titre, string $corps, int $code): void
     echo '<!doctype html><html lang="fr"><head><meta charset="utf-8">'
         . '<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">'
         . '<title>' . $t . ' | IzenRide</title>'
-        . '<link rel="stylesheet" href="assets/css/fonts.css?v=20261020"><link rel="stylesheet" href="assets/css/site.css?v=20261210">'
+        . '<link rel="stylesheet" href="assets/css/fonts.css?v=20261020"><link rel="stylesheet" href="assets/css/site.css?v=20261210b">'
         . '<link rel="stylesheet" href="assets/css/page.css?v=20261102"></head><body class="page">'
         . '<header class="top solid"><div class="wrap"><a class="brand" href="/" aria-label="IzenRide, accueil">'
         . '<img src="assets/img/logo.png" alt="" width="36" height="36"><span>Izen<b>Ride</b></span></a></div></header>'

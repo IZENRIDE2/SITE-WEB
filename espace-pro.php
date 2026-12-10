@@ -259,7 +259,7 @@ $jeton = htmlspecialchars($_SESSION['jeton'], ENT_QUOTES, 'UTF-8');
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 <link rel="preload" href="assets/fonts/barlow-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/fonts.css?v=20261020">
-<link rel="stylesheet" href="assets/css/site.css?v=20261210">
+<link rel="stylesheet" href="assets/css/site.css?v=20261210b">
 <link rel="stylesheet" href="assets/css/page.css?v=20261102">
 <style>
 .pro-acces{max-width:460px;margin:clamp(40px,8vw,96px) auto;padding:0 20px}
@@ -292,7 +292,7 @@ $jeton = htmlspecialchars($_SESSION['jeton'], ENT_QUOTES, 'UTF-8');
       <a href="securite-moto.html">Sécurité</a>
       <a href="balades-moto-provence.html">Balades</a>
       <a href="espace-pro.html" aria-current="page">Espace pro</a>
-      <a class="nav-large" href="espace-vendeurs.html">Espace vendeurs</a>
+      <a href="espace-vendeurs.html">Espace vendeurs</a>
     </nav>
     <a class="btn btn-primary" href="/#telecharger">Télécharger</a>
   </div>
