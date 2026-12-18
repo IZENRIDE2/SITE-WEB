@@ -23,6 +23,9 @@ declare(strict_types=1);
 const IZR_PRO = true;
 require __DIR__ . '/espace-pro-lib.php';
 
+// La même porte sert les deux espaces : « ?espace=vendeurs » n'en change que l'habillage.
+$coteVendeurs = ($_GET['espace'] ?? '') === 'vendeurs';
+
 const IZR_PRO_ESSAIS_MAX = 8;        // échecs tolérés par adresse IP…
 const IZR_PRO_FENETRE = 900;         // …sur 15 minutes
 const IZR_PRO_DUREE_SESSION = 7200;  // 2 heures sans activité
@@ -113,7 +116,7 @@ $partenaire = null;
 if (!$connecte && is_string($_SESSION['partenaire'] ?? null)) {
     $idP = $_SESSION['partenaire'];
     $cP = izr_comptes_lire()[$idP] ?? null;
-    if (isset(izr_annuaire()[$idP]) && is_array($cP) && !empty($cP['actif']) && !empty($cP['empreinte'])
+    if (isset(izr_repertoire()[$idP]) && is_array($cP) && !empty($cP['actif']) && !empty($cP['empreinte'])
         && hash_equals(izr_empreinte_session($idP, $cP), (string) ($_SESSION['compte'] ?? ''))
         && (time() - (int) ($_SESSION['vu'] ?? 0)) <= IZR_PRO_DUREE_SESSION) {
         $partenaire = $idP;
@@ -216,10 +219,10 @@ if ($connecte || $partenaire !== null) {
             exit;
         }
     }
-    $izrPartenaire = $partenaire !== null ? izr_annuaire()[$partenaire] : null;
+    $izrPartenaire = $partenaire !== null ? izr_repertoire()[$partenaire] : null;
     $izrConsole = ['message' => '', 'erreur' => '', 'generes' => []];
     $izrErreurValidation = '';
-    if ($partenaire !== null && $_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'valider') {
+    if ($partenaire !== null && ($izrPartenaire['type'] ?? '') !== 'vendeur' && $_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'valider') {
         $izrErreurValidation = $jetonOk ? izr_valider_compte($partenaire, $_POST) : 'La page a expiré. Rechargez-la et réessayez.';
         if ($izrErreurValidation === '') {
             // Les informations partent dès la validation. Si l'envoi échoue, le compte reste validé
@@ -243,7 +246,7 @@ if ($connecte || $partenaire !== null) {
     exit;
 }
 
-$titre = 'Connexion à l\'espace pro — IzenRide';
+$titre = $coteVendeurs ? 'Connexion à votre espace vendeur — IzenRide' : 'Connexion à l\'espace pro — IzenRide';
 $jeton = htmlspecialchars($_SESSION['jeton'], ENT_QUOTES, 'UTF-8');
 ?>
 <!doctype html>
@@ -292,8 +295,8 @@ $jeton = htmlspecialchars($_SESSION['jeton'], ENT_QUOTES, 'UTF-8');
       <a href="sorties-moto.html">Sorties</a>
       <a href="securite-moto.html">Sécurité</a>
       <a href="balades-moto-provence.html">Balades</a>
-      <a href="espace-pro.html" aria-current="page">Espace pro</a>
-      <a href="espace-vendeurs.html">Espace vendeurs</a>
+      <a href="espace-pro.html"<?= $coteVendeurs ? '' : ' aria-current="page"' ?>>Espace pro</a>
+      <a href="espace-vendeurs.html"<?= $coteVendeurs ? ' aria-current="page"' : '' ?>>Espace vendeurs</a>
     </nav>
     <a class="btn btn-primary" href="/#telecharger">Télécharger</a>
   </div>
@@ -301,13 +304,13 @@ $jeton = htmlspecialchars($_SESSION['jeton'], ENT_QUOTES, 'UTF-8');
 
 <main id="contenu">
   <section class="pro-acces" aria-labelledby="page-title">
-    <span class="kicker">Espace pro</span>
-    <h1 id="page-title">Connexion à l'espace pro</h1>
+    <span class="kicker"><?= $coteVendeurs ? 'Espace vendeurs' : 'Espace pro' ?></span>
+    <h1 id="page-title"><?= $coteVendeurs ? 'Connexion à votre espace vendeur' : 'Connexion à l\'espace pro' ?></h1>
     <p class="lede">Cet espace est réservé. Connectez-vous avec votre compte professionnel.</p>
 <?php if (($_GET['change'] ?? '') === '1' && $erreur === '') : ?>
     <p class="pro-note" role="status"><strong>Mot de passe modifié.</strong> Reconnectez-vous avec le nouveau.</p>
 <?php endif; ?>
-    <form class="pro-carte" method="post" action="espace-pro.html" autocomplete="on">
+    <form class="pro-carte" method="post" action="espace-pro.html<?= $coteVendeurs ? '?espace=vendeurs' : '' ?>" autocomplete="on">
       <input type="hidden" name="jeton" value="<?= $jeton ?>">
       <input type="hidden" name="action" value="connexion">
 <?php if ($erreur !== '') : ?>
@@ -325,7 +328,11 @@ $jeton = htmlspecialchars($_SESSION['jeton'], ENT_QUOTES, 'UTF-8');
         <input id="mot_de_passe" name="mot_de_passe" type="password" required autocomplete="current-password">
       </div>
       <button class="btn btn-primary" type="submit">Se connecter</button>
+<?php if ($coteVendeurs) : ?>
+      <p class="pro-note">Connectez-vous avec l'adresse e-mail de votre compte vendeur. Pas encore vendeur ? <a href="espace-vendeurs.html#demande">Demandez l'agrément</a>.</p>
+<?php else : ?>
       <p class="pro-note">Vous êtes une enseigne ou un magasin moto ? Écrivez-nous à <a href="mailto:support@izenride.com">support@izenride.com</a> pour demander un accès.</p>
+<?php endif; ?>
     </form>
   </section>
 </main>

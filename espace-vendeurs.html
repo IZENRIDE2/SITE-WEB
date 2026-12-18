@@ -30,8 +30,7 @@
 <link rel="stylesheet" href="assets/css/fonts.css?v=20261020">
 <link rel="stylesheet" href="assets/css/site.css?v=20261210b">
 <link rel="stylesheet" href="assets/css/page.css?v=20261102">
-<link rel="stylesheet" href="assets/css/vendeurs.css?v=20261210">
-<link rel="stylesheet" href="assets/css/noel.css?v=20261201b">
+<link rel="stylesheet" href="assets/css/vendeurs.css?v=20261218b">
 <script type="application/ld+json">
 {
  "@context": "https://schema.org",
@@ -161,21 +160,35 @@
       <h1 id="page-title">Vendez vos produits moto sur la marketplace IzenRide</h1>
       <p class="lede">Dans l'application IzenRide, la marketplace met en relation des marques, des magasins et des ateliers agréés avec la communauté des motards. Elle ouvrira prochainement : les demandes d'agrément sont étudiées dès maintenant.</p>
       <div class="ctas">
-        <a class="btn btn-primary" href="#demande">Déposer une demande d'agrément</a>
-        <a class="btn btn-ghost" href="#fonctionnement">Comment ça marche</a>
+        <a class="btn btn-primary" href="#demande">Demander l'agrément</a>
+        <a class="btn btn-ghost" href="espace-pro.html?espace=vendeurs">Se connecter</a>
       </div>
       <ul class="facts"><li>Professionnels agréés</li><li>Sans abonnement</li><li>Commission définie au contrat</li><li>Paiements via Stripe</li></ul>
     </div>
-    <div class="vente-carte" aria-hidden="true">
-      <div class="vc-photo"><svg viewBox="0 0 120 100" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 64c0-27 19-46 46-46 22 0 38 15 38 38v10c0 6-4 10-10 10H48c-4 0-7-2-9-5l-5-7H24c-3 0-6-3-6-6Z"/><path d="M56 40h44M60 40c-8 0-14 6-14 14v4h54"/><path d="M38 76v8M30 66h12"/></svg><span class="vc-badge">Vendeur agréé</span></div>
-      <div class="vc-corps">
-        <span class="vc-cat">Casques</span>
-        <b>Casque jet, taille M</b>
-        <span class="vc-prix">249,00 €</span>
-        <ul class="vc-infos"><li>Neuf</li><li>Livraison suivie</li><li>Retours sous 14 jours</li></ul>
-        <span class="vc-vendeur">Vendu par <b>votre marque</b></span>
+    <figure class="vd-ecran">
+      <div class="vd-barre" aria-hidden="true"><i></i><i></i><i></i><span>Espace vendeurs</span></div>
+      <img src="assets/img/tableau-de-bord-vendeur.webp" width="1280" height="800" alt="Exemple de tableau de bord vendeur : ventes de la marketplace, commandes payées, panier moyen, vues des annonces et ventes par semaine. Valeurs fictives.">
+      <figcaption>Exemple de tableau de bord, avec des valeurs fictives. <a href="espace-vendeurs-demo.html">Voir l'exemple complet</a></figcaption>
+    </figure>
+  </section>
+
+  <section class="band alt" id="compte" aria-labelledby="compte-title">
+    <div class="wrap">
+      <h2 id="compte-title" class="vd-invisible">Votre compte vendeur</h2>
+      <div class="vd-compte">
+        <article>
+          <span class="kicker">Déjà vendeur agréé</span>
+          <h3>Accédez à votre espace vendeur.</h3>
+          <p>Connectez-vous avec l'adresse e-mail de votre compte pour retrouver votre espace.</p>
+          <a class="btn btn-primary" href="espace-pro.html?espace=vendeurs">Se connecter</a>
+        </article>
+        <article>
+          <span class="kicker">Pas encore vendeur</span>
+          <h3>Déposez votre demande d'agrément.</h3>
+          <p>IzenRide vérifie vos informations légales, puis ouvre votre compte. La demande prend quelques minutes.</p>
+          <a class="btn btn-ghost" href="#demande">Demander l'agrément</a>
+        </article>
       </div>
-      <span class="vc-legende">Exemple d'annonce</span>
     </div>
   </section>
 
@@ -210,10 +223,10 @@
 
   <section class="band" id="fonctionnement" aria-labelledby="how-title">
     <div class="wrap">
-      <div class="prose">
+      <div>
         <span class="kicker">Comment ça marche</span>
         <h2 id="how-title">De la demande à la première vente, en cinq étapes.</h2>
-        <ol class="steps">
+        <ol class="steps vd-etapes">
           <li><b>Demande d'agrément</b><span>Remplissez le formulaire de cette page : entreprise, numéro SIREN, activité et produits.</span></li>
           <li><b>Vérification et contrat</b><span>IzenRide vérifie vos informations légales et fixe avec vous les conditions de vente, dont la commission.</span></li>
           <li><b>Compte Stripe</b><span>Vous reliez votre compte Stripe : les paiements de vos clients y sont versés directement.</span></li>
@@ -424,6 +437,5 @@
     <p>© 2026 IZEN RIDE SAS, 4 rue Massilie, 13420 Gémenos. RCS Marseille 981 848 922.</p>
   </div>
 </footer>
-<script src="assets/js/noel.js?v=20261201b" defer></script>
 </body>
 </html>

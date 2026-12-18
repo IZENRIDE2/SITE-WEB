@@ -3,13 +3,17 @@
 if (!defined('IZR_PRO_OK')) { http_response_code(404); exit; }
 $izrTitres = ['stats' => 'Statistiques', 'comptes' => 'Comptes', 'compte' => 'Mon compte', 'apercu' => 'Tableaux de bord', 'accueil' => 'Votre espace'];
 $izrJeton = izr_h($_SESSION['jeton']);
+$izrEstVendeur = $izrVue === 'accueil' && ($izrPartenaire['type'] ?? '') === 'vendeur';
+if ($izrEstVendeur) {
+    $izrTitres['accueil'] = 'Votre espace vendeur';
+}
 ?>
 <!doctype html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title><?= $izrTitres[$izrVue] ?> — Espace pro IzenRide</title>
+<title><?= $izrTitres[$izrVue] ?> — <?= $izrEstVendeur ? 'Espace vendeurs' : 'Espace pro' ?> IzenRide</title>
 <link rel="canonical" href="https://izenride.fr/espace-pro.html">
 <meta name="description" content="L'espace pro IzenRide pour les enseignes et les magasins moto : un QR code par magasin, un accès par enseigne et le suivi des inscriptions. Ouverture prochaine.">
 <meta name="robots" content="noindex, nofollow">
@@ -65,11 +69,11 @@ $izrJeton = izr_h($_SESSION['jeton']);
 .pro-barre button{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
 </style>
 <link rel="stylesheet" href="assets/css/espace-pro.css?v=20261127h">
-<?php if ($izrVue === 'apercu') : ?>
+<?php if ($izrVue === 'apercu' || $izrEstVendeur) : ?>
 <link rel="stylesheet" href="assets/css/tableaux-de-bord.css?v=20261218a">
 <script defer src="assets/js/tableaux-de-bord.js?v=20261218a"></script>
 <?php endif; ?>
-<?php if ($izrVue === 'stats' || $izrVue === 'accueil') : ?>
+<?php if ($izrVue === 'stats' || ($izrVue === 'accueil' && !$izrEstVendeur)) : ?>
 <script defer src="assets/js/espace-pro-stats.js?v=20261127h"></script>
 <?php endif; ?>
 </head>
@@ -85,8 +89,8 @@ $izrJeton = izr_h($_SESSION['jeton']);
       <a href="sorties-moto.html">Sorties</a>
       <a href="securite-moto.html">Sécurité</a>
       <a href="balades-moto-provence.html">Balades</a>
-      <a href="espace-pro.html" aria-current="page">Espace pro</a>
-      <a href="espace-vendeurs.html">Espace vendeurs</a>
+      <a href="espace-pro.html"<?= $izrEstVendeur ? '' : ' aria-current="page"' ?>>Espace pro</a>
+      <a href="espace-vendeurs.html"<?= $izrEstVendeur ? ' aria-current="page"' : '' ?>>Espace vendeurs</a>
     </nav>
     <a class="btn btn-primary" href="/#telecharger">Télécharger</a>
   </div>
@@ -97,7 +101,7 @@ $izrJeton = izr_h($_SESSION['jeton']);
 <div class="pro-barre">
   <div class="wrap">
 <?php if ($izrVue === 'accueil') : ?>
-    <span>Connecté à l'espace pro : <?= izr_h($izrPartenaire['nom']) ?>.</span>
+    <span>Connecté à l'espace <?= $izrEstVendeur ? 'vendeurs' : 'pro' ?> : <?= izr_h($izrPartenaire['nom']) ?>.</span>
 <?php else : ?>
     <nav class="pro-vues" aria-label="Administration">
       <a href="espace-pro.html"<?= $izrVue === 'stats' ? ' aria-current="page"' : '' ?>>Statistiques</a>
@@ -153,6 +157,17 @@ $izrJeton = izr_h($_SESSION['jeton']);
   </div>
 <?php elseif ($izrVue === 'comptes') : ?>
 <?php izr_console_afficher($izrConsole, $izrJeton, $_GET); ?>
+<?php elseif ($izrEstVendeur) : ?>
+  <div class="tb">
+    <div><span class="kicker">Espace vendeurs</span><h1 style="margin: 4px 0 0; font-size: 40px; line-height: 1.05; font-weight: 700; letter-spacing: -.02em"><?= izr_h($izrPartenaire['nom']) ?></h1><p style="margin: 8px 0 0; color: var(--mute)">Votre compte vendeur est ouvert. Connecté avec <?= izr_h($izrPartenaire['email']) ?>.</p></div>
+    <section aria-label="Votre compte" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px">
+      <div style="background: var(--deck); border: 1px solid var(--line); border-radius: 16px; padding: 20px"><div style="font-family: var(--display); font-weight: 600; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--mute)">Statut</div><div style="font-size: 24px; font-weight: 700; margin-top: 4px">Vendeur agréé</div><p style="margin: 6px 0 0; font-size: 14px; color: var(--mute)">Compte ouvert le <?= izr_date($izrPartenaire['cree'] ?: null) ?>.</p></div>
+      <div style="background: var(--deck); border: 1px solid var(--line); border-radius: 16px; padding: 20px"><div style="font-family: var(--display); font-weight: 600; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--mute)">Marketplace</div><div style="font-size: 24px; font-weight: 700; margin-top: 4px">Ouverture prochaine</div><p style="margin: 6px 0 0; font-size: 14px; color: var(--mute)">Vos annonces, vos commandes et vos ventes s'afficheront ici dès l'ouverture.</p></div>
+      <div style="background: var(--deck); border: 1px solid var(--line); border-radius: 16px; padding: 20px"><div style="font-family: var(--display); font-weight: 600; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--mute)">Une question</div><div style="font-size: 24px; font-weight: 700; margin-top: 4px">Votre contact IzenRide</div><p style="margin: 6px 0 0; font-size: 14px; color: var(--mute)"><a href="mailto:direction@izenride.com">direction@izenride.com</a> : catalogue, contrat, mot de passe.</p></div>
+    </section>
+    <h2 style="margin: 8px 0 0; font-size: 24px; font-weight: 600">Aperçu de votre futur tableau de bord</h2>
+<?php require __DIR__ . '/espace-pro-apercu-vendeurseul.php'; ?>
+  </div>
 <?php else : ?>
   <div class="ps">
     <div><span class="kicker">Espace pro</span><h1>Bienvenue</h1><p class="lede"><?= izr_h($izrPartenaire['nom']) ?></p></div>
