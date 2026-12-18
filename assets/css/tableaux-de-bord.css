@@ -1,0 +1,38 @@
+/* Tableaux de bord de démonstration (espace pro et espace vendeurs) — couleurs par les variables de site.css */
+.tb{max-width:1360px;margin:0 auto;padding:24px 20px 56px;display:flex;flex-direction:column;gap:24px;font-size:16px;line-height:1.45;color:var(--ink)}
+.tb h1,.tb h2{font-family:var(--body);text-transform:none}
+.tb h2{letter-spacing:normal}
+.tb h2::before{content:none}
+.tb a:not(.btn){color:var(--glow)}
+.tb a:not(.btn):hover{color:var(--trail)}
+.tb button,.tb input,.tb select,.tb textarea{font:inherit}
+.tb button{cursor:pointer}
+.tb :focus-visible{outline:2px solid var(--glow);outline-offset:2px}
+.tb input[type=range]{accent-color:var(--signal)}
+.tb-demo{margin:0;padding:12px 16px;border:1px solid var(--signal);border-radius:12px;background:var(--asphalt);font-size:15px}
+.tb .t{width:100%;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
+.tb .t th,.tb .t td{padding:13px 12px;border-bottom:1px solid var(--line);font-size:15px}
+.tb .t thead th{font-family:var(--display);font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);font-weight:600}
+.tb .t tbody tr:last-child td,.tb .t tbody tr:last-child th{border-bottom:0}
+.tb .t tfoot td,.tb .t tfoot th{border-top:1px solid var(--signal);border-bottom:0;font-weight:700}
+/* Graphique principal */
+.tb-graph-tete{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.tb-graph-tete h2{margin:0;font-size:20px;font-weight:600}
+.tb-onglets{display:flex;flex-wrap:wrap;gap:6px;padding:4px;background:var(--asphalt);border:1px solid var(--line);border-radius:12px}
+.tb-onglets button{min-height:44px;padding:0 14px;border:0;border-radius:9px;font-weight:600;font-size:14px;background:transparent;color:var(--mute)}
+.tb-onglets button[aria-pressed="true"]{background:var(--action);color:#fff}
+.tb-lecture{margin:14px 0 6px;font-variant-numeric:tabular-nums}
+.tb-lecture b{font-size:30px;font-weight:700}
+.tb-lecture span{color:var(--mute)}
+.tb-graph svg{width:100%;height:auto;display:block}
+.tb-repere{stroke:var(--line);stroke-width:1}
+.tb-axe{fill:var(--mute);font:11px var(--body)}
+.tb-barre{fill:var(--signal)}
+.tb-barre-choisie{fill:var(--trail)}
+.tb-zone{fill:transparent;cursor:pointer}
+.tb-zone:focus-visible{outline:2px solid var(--glow);outline-offset:-2px}
+/* Sous-navigation des aperçus dans l'espace pro */
+.tb-ecrans{display:flex;flex-wrap:wrap;gap:6px;max-width:1360px;margin:20px auto 0;padding:0 20px}
+.tb-ecrans a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;color:var(--mute);font-weight:600;text-decoration:none}
+.tb-ecrans a[aria-current="page"]{color:#fff;background:var(--action);border-color:var(--action)}
+@media (max-width:640px){.tb{padding:16px 14px 40px}.tb h1{font-size:30px !important}.tb-graph{overflow-x:auto}.tb-graph svg{min-width:560px}}

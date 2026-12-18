@@ -1,7 +1,7 @@
 <?php
 // Contenu réservé : servi uniquement par espace-pro.php après connexion.
 if (!defined('IZR_PRO_OK')) { http_response_code(404); exit; }
-$izrTitres = ['stats' => 'Statistiques', 'comptes' => 'Comptes', 'compte' => 'Mon compte', 'accueil' => 'Votre espace'];
+$izrTitres = ['stats' => 'Statistiques', 'comptes' => 'Comptes', 'compte' => 'Mon compte', 'apercu' => 'Tableaux de bord', 'accueil' => 'Votre espace'];
 $izrJeton = izr_h($_SESSION['jeton']);
 ?>
 <!doctype html>
@@ -65,6 +65,10 @@ $izrJeton = izr_h($_SESSION['jeton']);
 .pro-barre button{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
 </style>
 <link rel="stylesheet" href="assets/css/espace-pro.css?v=20261127h">
+<?php if ($izrVue === 'apercu') : ?>
+<link rel="stylesheet" href="assets/css/tableaux-de-bord.css?v=20261218a">
+<script defer src="assets/js/tableaux-de-bord.js?v=20261218a"></script>
+<?php endif; ?>
 <?php if ($izrVue === 'stats' || $izrVue === 'accueil') : ?>
 <script defer src="assets/js/espace-pro-stats.js?v=20261127h"></script>
 <?php endif; ?>
@@ -98,6 +102,7 @@ $izrJeton = izr_h($_SESSION['jeton']);
     <nav class="pro-vues" aria-label="Administration">
       <a href="espace-pro.html"<?= $izrVue === 'stats' ? ' aria-current="page"' : '' ?>>Statistiques</a>
       <a href="espace-pro.html?vue=comptes"<?= $izrVue === 'comptes' ? ' aria-current="page"' : '' ?>>Comptes</a>
+      <a href="espace-pro.html?vue=apercu"<?= $izrVue === 'apercu' ? ' aria-current="page"' : '' ?>>Tableaux de bord</a>
       <a href="espace-pro.html?vue=compte"<?= $izrVue === 'compte' ? ' aria-current="page"' : '' ?>>Mon compte</a>
     </nav>
 <?php endif; ?>
@@ -111,6 +116,15 @@ $izrJeton = izr_h($_SESSION['jeton']);
 <?php if ($izrVue === 'stats') : ?>
   <script type="application/json" id="pro-donnees"><?= json_encode(izr_scans_30_jours(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
   <div class="ps" id="pro-stats"><noscript><p class="ps-note">Cette page a besoin de JavaScript pour afficher les statistiques.</p></noscript></div>
+<?php elseif ($izrVue === 'apercu') : ?>
+  <nav class="tb-ecrans" aria-label="Écrans de démonstration">
+<?php foreach (['enseigne' => 'Enseigne', 'magasin' => 'Magasin', 'vendeur' => 'Vendeur', 'campagne' => 'Mise en avant'] as $izrCle => $izrNom) : ?>
+    <a href="espace-pro.html?vue=apercu&amp;ecran=<?= $izrCle ?>"<?= $izrEcran === $izrCle ? ' aria-current="page"' : '' ?>><?= $izrNom ?></a>
+<?php endforeach; ?>
+  </nav>
+  <div class="tb">
+<?php require __DIR__ . '/espace-pro-apercu-' . $izrEcran . '.php'; ?>
+  </div>
 <?php elseif ($izrVue === 'compte') : ?>
   <div class="ps">
     <div><span class="kicker">Administration IzenRide</span><h1>Mon compte</h1><p class="lede">Compte administrateur de l'espace pro</p></div>

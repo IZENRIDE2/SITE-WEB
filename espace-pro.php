@@ -182,7 +182,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 if ($connecte || $partenaire !== null) {
     $_SESSION['vu'] = time();
     // Les statistiques et la console des comptes sont réservées à l'administrateur.
-    $izrVue = !$connecte ? 'accueil' : (in_array($_GET['vue'] ?? '', ['comptes', 'compte'], true) ? (string) $_GET['vue'] : 'stats');
+    $izrVue = !$connecte ? 'accueil' : (in_array($_GET['vue'] ?? '', ['comptes', 'compte', 'apercu'], true) ? (string) $_GET['vue'] : 'stats');
+    $izrEcran = in_array($_GET['ecran'] ?? '', ['enseigne', 'magasin', 'vendeur', 'campagne'], true) ? (string) $_GET['ecran'] : 'enseigne';
     $izrErreurCompte = '';
     if ($izrVue === 'compte' && $_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'changer_mot_de_passe') {
         $actuel = (string) ($_POST['actuel'] ?? '');
