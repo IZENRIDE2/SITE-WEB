@@ -25,6 +25,55 @@ function izr_annuaire(): array
     return $a;
 }
 
+function izr_fichier_vendeurs(): string
+{
+    return dirname(__DIR__) . '/espace-pro-vendeurs.json';
+}
+
+/** Les vendeurs agréés, ajoutés depuis la console : identifiant => ['type' => 'vendeur', 'nom', 'email', …]. */
+function izr_vendeurs_lire(): array
+{
+    $brut = @file_get_contents(izr_fichier_vendeurs());
+    $d = is_string($brut) ? json_decode($brut, true) : null;
+    $vendeurs = [];
+    foreach (is_array($d) ? $d : [] as $id => $v) {
+        if (is_string($id) && preg_match('/^vendeur-[a-z0-9-]{1,60}$/', $id) && is_array($v)) {
+            $vendeurs[$id] = ['type' => 'vendeur', 'enseigne' => '', 'dept' => '', 'nom' => (string) ($v['nom'] ?? $id), 'email' => (string) ($v['email'] ?? ''), 'cree' => (int) ($v['cree'] ?? 0)];
+        }
+    }
+    return $vendeurs;
+}
+
+function izr_vendeurs_modifier(callable $modifier): bool
+{
+    $fichier = izr_fichier_vendeurs();
+    $verrou = @fopen($fichier . '.verrou', 'c');
+    if ($verrou === false || !flock($verrou, LOCK_EX)) {
+        return false;
+    }
+    try {
+        $brut = @file_get_contents($fichier);
+        $vendeurs = is_string($brut) ? json_decode($brut, true) : [];
+        $vendeurs = is_array($vendeurs) ? $vendeurs : [];
+        $modifier($vendeurs);
+        $json = json_encode($vendeurs, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
+        if ($json === false || @file_put_contents($fichier . '.tmp', $json) === false) {
+            return false;
+        }
+        @chmod($fichier . '.tmp', 0600);
+        return @rename($fichier . '.tmp', $fichier);
+    } finally {
+        flock($verrou, LOCK_UN);
+        fclose($verrou);
+    }
+}
+
+/** Tous les comptes qui peuvent se connecter : maisons mères et magasins (annuaire fixe), puis vendeurs. */
+function izr_repertoire(): array
+{
+    return izr_annuaire() + izr_vendeurs_lire();
+}
+
 function izr_fichier_comptes(): string
 {
     return dirname(__DIR__) . '/espace-pro-comptes.json';
@@ -84,7 +133,16 @@ function izr_empreinte_session(string $id, array $compte): string
 function izr_verifier_partenaire(string $identifiant, string $motDePasse): ?string
 {
     $comptes = izr_comptes_lire();
-    $c = isset(izr_annuaire()[$identifiant]) ? ($comptes[$identifiant] ?? null) : null;
+    $repertoire = izr_repertoire();
+    if (str_contains($identifiant, '@')) { // un vendeur peut se connecter avec son adresse e-mail
+        foreach ($repertoire as $i => $a) {
+            if (($a['type'] ?? '') === 'vendeur' && ($a['email'] ?? '') !== '' && hash_equals(strtolower($a['email']), $identifiant)) {
+                $identifiant = $i;
+                break;
+            }
+        }
+    }
+    $c = isset($repertoire[$identifiant]) ? ($comptes[$identifiant] ?? null) : null;
     // Une empreinte factice garde le même temps de réponse quand le compte n'existe pas.
     $empreinte = is_array($c) && !empty($c['empreinte']) ? (string) $c['empreinte'] : '$2y$10$gWugiSut7..4F5p3wnNCjeOFqAb6LnKMEundO3U1NlV5MbuVhBRrm';
     $ok = password_verify($motDePasse, $empreinte);
@@ -216,6 +274,11 @@ function izr_ligne(string $s, int $max): string
 /** Le magasin (ou la maison mère) confirme ses coordonnées et valide son compte. Rend un message d'erreur, ou ''. */
 function izr_valider_compte(string $id, array $post): string
 {
+    // Une validation ne se rejoue pas : sinon un compte connecté changerait son adresse et ferait
+    // repartir l'e-mail d'informations autant de fois qu'il le veut.
+    if (!empty(izr_comptes_lire()[$id]['valide'])) {
+        return 'Ce compte est déjà validé. Pour modifier vos coordonnées, écrivez à support@izenride.com.';
+    }
     $email = strtolower(izr_ligne((string) ($post['contact_email'] ?? ''), 160));
     $nom = izr_ligne((string) ($post['contact_nom'] ?? ''), 80);
     $tel = izr_ligne((string) ($post['contact_telephone'] ?? ''), 30);
@@ -335,8 +398,59 @@ function izr_date(?int $t): string
 function izr_console_traiter(array $post): array
 {
     $r = ['message' => '', 'erreur' => '', 'generes' => []];
-    $annuaire = izr_annuaire();
     $action = (string) ($post['action'] ?? '');
+
+    if ($action === 'vendeur_ajouter') {
+        $nom = izr_ligne((string) ($post['vendeur_nom'] ?? ''), 80);
+        $email = strtolower(izr_ligne((string) ($post['vendeur_email'] ?? ''), 160));
+        if ($nom === '' || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            $r['erreur'] = 'Indiquez le nom du vendeur et une adresse e-mail valide.';
+            return $r;
+        }
+        $existants = izr_vendeurs_lire();
+        foreach ($existants as $v) {
+            if ($v['email'] === $email) {
+                $r['erreur'] = 'Un vendeur utilise déjà cette adresse e-mail.';
+                return $r;
+            }
+        }
+        $base = 'vendeur-' . (trim(preg_replace('/[^a-z0-9]+/', '-', strtolower(strtr($nom, ['é' => 'e', 'è' => 'e', 'ê' => 'e', 'ë' => 'e', 'à' => 'a', 'â' => 'a', 'î' => 'i', 'ï' => 'i', 'ô' => 'o', 'ö' => 'o', 'ù' => 'u', 'û' => 'u', 'ü' => 'u', 'ç' => 'c', 'É' => 'e', 'È' => 'e', 'À' => 'a', 'Ç' => 'c']))) ?? '', '-') ?: 'sans-nom');
+        $base = substr($base, 0, 60);
+        $id = $base;
+        for ($n = 2; isset($existants[$id]); $n++) {
+            $id = substr($base, 0, 56) . '-' . $n;
+        }
+        $clair = izr_mot_de_passe();
+        $empreinte = password_hash($clair, PASSWORD_BCRYPT);
+        $ok = izr_vendeurs_modifier(function (array &$tous) use ($id, $nom, $email): void {
+            $tous[$id] = ['nom' => $nom, 'email' => $email, 'cree' => time()];
+        }) && izr_comptes_modifier(function (array &$tous) use ($id, $empreinte): void {
+            $tous[$id] = ['actif' => true, 'derniere_connexion' => null, 'empreinte' => $empreinte, 'genere' => time()];
+        });
+        if (!$ok) {
+            $r['erreur'] = 'Le compte du vendeur n\'a pas pu être enregistré sur l\'hébergement.';
+            return $r;
+        }
+        $r['generes'][$id] = $clair;
+        return $r;
+    }
+    if ($action === 'vendeur_retirer') {
+        $id = (string) ($post['compte'] ?? '');
+        $vendeurs = izr_vendeurs_lire();
+        if (!isset($vendeurs[$id])) {
+            $r['erreur'] = 'Vendeur inconnu.';
+            return $r;
+        }
+        $ok = izr_comptes_modifier(function (array &$tous) use ($id): void {
+            unset($tous[$id]);
+        }) && izr_vendeurs_modifier(function (array &$tous) use ($id): void {
+            unset($tous[$id]);
+        });
+        $r[$ok ? 'message' : 'erreur'] = $ok ? $vendeurs[$id]['nom'] . ' : vendeur retiré, son accès est fermé.' : 'Le fichier des vendeurs n\'a pas pu être écrit sur l\'hébergement.';
+        return $r;
+    }
+
+    $annuaire = izr_repertoire();
     $id = (string) ($post['compte'] ?? '');
     $cibles = [];
 
@@ -444,6 +558,11 @@ function izr_console_ligne(string $id, array $a, array $c, string $jeton, string
         ? '<span class="pc-date pc-contact"><small>Validé le ' . izr_date($c['valide']) . '</small>' . izr_h(($c['contact']['nom'] ?? '') . ' · ' . ($c['contact']['email'] ?? '') . (($c['contact']['telephone'] ?? '') !== '' ? ' · ' . $c['contact']['telephone'] : ''))
             . '<small>' . (empty($c['envoye']) ? 'Informations pas encore envoyées' : 'Informations envoyées le ' . izr_date($c['envoye'])) . '</small></span>'
         : '<span class="pc-date pc-contact"><small>Validation</small>—</span>';
+    if ($a['type'] === 'vendeur') {
+        $contact = '<span class="pc-date pc-contact"><small>Adresse e-mail</small>' . izr_h($a['email'] ?? '') . '</span>';
+        $actions .= '<details class="pc-details"><summary class="pc-btn">Retirer le vendeur</summary>' . $form
+            . '<p>Supprime ce vendeur et ferme son accès. À utiliser si l\'agrément est retiré.</p><button class="pc-btn pc-btn-fort" name="action" value="vendeur_retirer">Confirmer</button></form></details>';
+    }
     if ($a['type'] === 'magasin') {
         $actions .= '<a class="pc-btn" href="/assets/qr/2027/' . izr_h($id) . '.svg" download="qr-2027-' . izr_h($id) . '.svg">QR code 2027</a>';
     }
@@ -484,6 +603,7 @@ function izr_console_afficher(array $resultat, string $jeton, array $get): void
     if ($resultat['generes']) {
         $lignes = '';
         $texte = '';
+        $annuaire = izr_repertoire();
         foreach ($resultat['generes'] as $id => $clair) {
             $lignes .= '<li><div class="pc-qui"><b>' . izr_h($annuaire[$id]['nom']) . '</b><code>' . izr_h($id) . '</code></div><code class="pc-clair">' . izr_h($clair) . '</code></li>';
             $texte .= $annuaire[$id]['nom'] . ' ; ' . $id . ' ; ' . $clair . "\n";
@@ -507,6 +627,18 @@ function izr_console_afficher(array $resultat, string $jeton, array $get): void
         }
     }
     echo '</ul></section>';
+
+    $vendeurs = izr_vendeurs_lire();
+    echo '<section class="ps-bloc"><div class="ps-titre"><h2>Vendeurs de la marketplace (' . count($vendeurs) . ')</h2></div>'
+        . '<form class="pc-recherche pc-ajout" method="post" action="' . $retour . '"><input type="hidden" name="jeton" value="' . $jeton . '"><input type="hidden" name="action" value="vendeur_ajouter">'
+        . '<label for="pc-vn">Nom du vendeur</label><input id="pc-vn" name="vendeur_nom" type="text" required maxlength="80" placeholder="Nom de la marque ou du magasin">'
+        . '<label for="pc-ve">Adresse e-mail du vendeur</label><input id="pc-ve" name="vendeur_email" type="email" required maxlength="160" placeholder="Adresse e-mail">'
+        . '<button class="pc-btn pc-btn-fort">Ouvrir un compte vendeur</button></form>'
+        . '<p class="ps-note">Ouvrez un compte après avoir accepté une demande d\'agrément. Le mot de passe s\'affiche une seule fois ; le vendeur se connecte avec son adresse e-mail.</p><ul class="pc-table">';
+    foreach ($vendeurs as $id => $a) {
+        echo izr_console_ligne($id, $a, $comptes[$id] ?? [], $jeton, $retour);
+    }
+    echo '</ul>' . ($vendeurs ? '' : '<p class="ps-note">Aucun vendeur pour l\'instant.</p>') . '</section>';
 
     echo '<section class="ps-bloc"><div class="ps-titre"><h2>Magasins</h2>'
         . '<form class="pc-recherche" method="get" action="espace-pro.html" role="search"><input type="hidden" name="vue" value="comptes">'

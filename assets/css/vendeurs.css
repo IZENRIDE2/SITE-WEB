@@ -49,3 +49,25 @@ fieldset.fv-champ{margin:0;padding:0;border:0}
 .fv-bas{display:flex;flex-wrap:wrap;align-items:center;gap:16px 24px}
 .fv-bas .btn{min-height:48px}
 .fv-bas p{margin:0;color:var(--mute);font-size:.9rem;max-width:52ch}
+
+/* Refonte du 18/12/2026 : aperçu du tableau de bord, bloc de connexion, étapes sur toute la largeur */
+.vd-ecran{margin:0;justify-self:end;width:min(640px,100%);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;background:var(--deck);box-shadow:0 40px 90px -50px color-mix(in srgb,var(--signal) 80%,transparent)}
+.vd-barre{display:flex;align-items:center;gap:6px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--asphalt)}
+.vd-barre i{width:9px;height:9px;border-radius:50%;background:var(--line)}
+.vd-barre span{margin-left:8px;font-size:.82rem;color:var(--mute)}
+.vd-ecran img{display:block;width:100%;height:auto}
+.vd-ecran figcaption{padding:10px 14px;border-top:1px solid var(--line);font-size:.86rem;color:var(--mute)}
+.vd-ecran figcaption a{color:var(--glow)}
+.page-hero:has(.vd-ecran){grid-template-columns:minmax(0,1fr) minmax(0,1.05fr)}
+.vd-invisible{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.vd-compte{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.vd-compte article{display:grid;gap:12px;align-content:start;justify-items:start;padding:28px;border-radius:22px;border:1px solid var(--line);background:var(--deck)}
+.vd-compte article:first-child{border-color:var(--signal)}
+.vd-compte h3{font:700 1.5rem/1.15 var(--body);letter-spacing:-.01em;text-transform:none;margin:0}
+.vd-compte p{margin:0;color:var(--mute)}
+.steps.vd-etapes{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.steps.vd-etapes li{padding:64px 18px 20px}
+.steps.vd-etapes li::before{left:18px;top:16px}
+@media (max-width:1080px){.steps.vd-etapes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:900px){.page-hero:has(.vd-ecran){grid-template-columns:1fr}.vd-ecran{justify-self:stretch;width:100%}}
+@media (max-width:640px){.steps.vd-etapes{grid-template-columns:1fr}.steps.vd-etapes li{padding:18px 20px 18px 70px}}
