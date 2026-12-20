@@ -69,11 +69,11 @@ if ($izrEstVendeur) {
 .pro-barre button{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
 </style>
 <link rel="stylesheet" href="assets/css/espace-pro.css?v=20261127h">
-<?php if ($izrVue === 'apercu' || $izrEstVendeur) : ?>
-<link rel="stylesheet" href="assets/css/tableaux-de-bord.css?v=20261218a">
-<script defer src="assets/js/tableaux-de-bord.js?v=20261218a"></script>
+<?php if ($izrVue === 'apercu' || $izrVue === 'accueil') : ?>
+<link rel="stylesheet" href="assets/css/tableaux-de-bord.css?v=20261220a">
+<script defer src="assets/js/tableaux-de-bord.js?v=20261220a"></script>
 <?php endif; ?>
-<?php if ($izrVue === 'stats' || ($izrVue === 'accueil' && !$izrEstVendeur)) : ?>
+<?php if ($izrVue === 'stats') : ?>
 <script defer src="assets/js/espace-pro-stats.js?v=20261127h"></script>
 <?php endif; ?>
 </head>
@@ -201,8 +201,9 @@ if ($izrEstVendeur) {
     </form>
 <?php endif; ?>
   </div>
-  <script type="application/json" id="pro-donnees"><?= json_encode(izr_scans_30_jours(izr_magasins_du_compte($izrIdPartenaire), ['type' => $izrPartenaire['type'], 'id' => $izrIdPartenaire, 'enseigne' => $izrPartenaire['enseigne']]), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
-  <div class="ps ps-partenaire" id="pro-stats"><noscript><p class="ps-note">Cette page a besoin de JavaScript pour afficher vos chiffres.</p></noscript></div>
+  <div class="tb pro-tb">
+<?php izr_tableau_de_bord_afficher($izrIdPartenaire, $izrPartenaire); ?>
+  </div>
 <?php endif; ?>
 </main>
 

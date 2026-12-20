@@ -36,3 +36,6 @@
 .tb-ecrans a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;color:var(--mute);font-weight:600;text-decoration:none}
 .tb-ecrans a[aria-current="page"]{color:#fff;background:var(--action);border-color:var(--action)}
 @media (max-width:640px){.tb{padding:16px 14px 40px}.tb h1{font-size:30px !important}.tb-graph{overflow-x:auto}.tb-graph svg{min-width:560px}}
+
+/* Dans l'espace pro, le tableau de bord s'aligne sur le bloc d'accueil au-dessus de lui */
+.tb.pro-tb{max-width:none;padding-inline:clamp(16px,5vw,64px)}
