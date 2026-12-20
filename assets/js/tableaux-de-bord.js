@@ -17,8 +17,10 @@
   function graphique(racine) {
     var mesures;
     try { mesures = JSON.parse(racine.getAttribute('data-mesures')); } catch (e) { return; }
+    var semaines = SEMAINES;
+    try { var s = JSON.parse(racine.getAttribute('data-semaines')); if (Array.isArray(s) && s.length) semaines = s; } catch (e) { /* étiquettes par défaut */ }
     var cles = Object.keys(mesures);
-    var etat = { mesure: cles[0], semaine: SEMAINES.length - 1 };
+    var etat = { mesure: cles[0], semaine: semaines.length - 1 };
     function dessiner() {
       var m = mesures[etat.mesure];
       racine.textContent = '';
@@ -30,7 +32,7 @@
         b.addEventListener('click', function () { etat.mesure = c; dessiner(); racine.querySelector('[aria-pressed="true"]').focus(); });
         onglets.appendChild(b);
       });
-      tete.appendChild(onglets);
+      if (cles.length > 1) tete.appendChild(onglets);
       racine.appendChild(tete);
       var lecture = el('p', { 'class': 'tb-lecture', 'aria-live': 'polite' });
       var valeur = el('b');
@@ -47,17 +49,17 @@
         etat.semaine = i;
         barres.forEach(function (b, j) { b.setAttribute('class', j === i ? 'tb-barre tb-barre-choisie' : 'tb-barre'); });
         valeur.textContent = nombre(m.valeurs[i], m.euros);
-        legende.textContent = m.unite + ' · semaine ' + SEMAINES[i].slice(1);
+        legende.textContent = m.unite + ' · semaine ' + semaines[i].slice(1);
       }
       m.valeurs.forEach(function (v, i) {
-        var h = Math.round((v / m.max) * 176);
+        var h = Math.round((v / Math.max(m.max, 1)) * 176);
         var x = 44 + i * 55.67 + 9.8;
         var barre = el('rect', { x: x.toFixed(1), y: 200 - h, width: 36, height: h, rx: 4 });
         barres.push(barre);
         svg.appendChild(barre);
-        svg.appendChild(el('text', { 'class': 'tb-axe', x: (x + 18).toFixed(1), y: 222, 'text-anchor': 'middle' }, SEMAINES[i]));
+        svg.appendChild(el('text', { 'class': 'tb-axe', x: (x + 18).toFixed(1), y: 222, 'text-anchor': 'middle' }, semaines[i]));
         var zone = el('rect', { 'class': 'tb-zone', x: (44 + i * 55.67).toFixed(1), y: 8, width: 55, height: 200, tabindex: 0, role: 'img',
-          'aria-label': 'Semaine ' + SEMAINES[i].slice(1) + ' : ' + nombre(v, m.euros) + ' ' + m.unite });
+          'aria-label': 'Semaine ' + semaines[i].slice(1) + ' : ' + nombre(v, m.euros) + ' ' + m.unite });
         ['mouseenter', 'focus', 'click'].forEach(function (evt) { zone.addEventListener(evt, function () { choisir(i); }); });
         svg.appendChild(zone);
       });

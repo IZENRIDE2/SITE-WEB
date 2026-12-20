@@ -233,6 +233,113 @@ function izr_scans_30_jours(?array $ids = null, ?array $portee = null): array
     return ['jours' => $jours, 'scans' => $parMagasin, 'portee' => $portee];
 }
 
+/**
+ * Scans des $n dernières semaines complètes (lundi-dimanche, heure française), la plus récente en dernier.
+ * Rend ['etiquettes' => ['S50', …], 'debut' => DateTimeImmutable, 'fin' => DateTimeImmutable,
+ *       'parMagasin' => [id => [$n nombres]], 'depuisLeDebut' => [id => total]].
+ */
+function izr_scans_semaines(array $ids, int $n = 12): array
+{
+    $brut = @file_get_contents(izr_fichier_scans());
+    $scans = is_string($brut) ? json_decode($brut, true) : null;
+    $scans = is_array($scans) ? $scans : [];
+    $permis = array_flip($ids);
+    $lundi = (new DateTimeImmutable('today', new DateTimeZone(IZR_FUSEAU_DAFFICHAGE)))->modify('monday this week');
+    $premier = $lundi->modify('-' . $n . ' weeks');
+    $parMagasin = array_fill_keys($ids, array_fill(0, $n, 0));
+    $total = array_fill_keys($ids, 0);
+    foreach ($scans as $jour => $parId) {
+        if (!is_array($parId) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $jour)) {
+            continue;
+        }
+        $d = new DateTimeImmutable($jour, new DateTimeZone(IZR_FUSEAU_DAFFICHAGE));
+        $rang = $d >= $premier && $d < $lundi ? intdiv((int) $premier->diff($d)->days, 7) : null;
+        foreach ($parId as $id => $v) {
+            if (!isset($permis[$id])) {
+                continue;
+            }
+            $total[$id] += (int) $v;
+            if ($rang !== null && $rang < $n) {
+                $parMagasin[$id][$rang] += (int) $v;
+            }
+        }
+    }
+    $etiquettes = [];
+    for ($i = 0; $i < $n; $i++) {
+        $etiquettes[] = 'S' . $premier->modify('+' . $i . ' weeks')->format('W');
+    }
+    return ['etiquettes' => $etiquettes, 'debut' => $lundi->modify('-4 weeks'), 'fin' => $lundi->modify('-1 day'), 'parMagasin' => $parMagasin, 'depuisLeDebut' => $total];
+}
+
+/** Le tableau de bord d'une maison mère ou d'un magasin : uniquement des chiffres réels (les scans de ses QR codes). */
+function izr_tableau_de_bord_afficher(string $id, array $a): void
+{
+    $ids = izr_magasins_du_compte($id);
+    $annuaire = izr_annuaire();
+    $s = izr_scans_semaines($ids);
+    $n = fn (int $v): string => number_format($v, 0, ',', "\u{202F}");
+    $serie = array_fill(0, 12, 0);
+    $quatre = [];
+    $precedent = [];
+    foreach ($ids as $i) {
+        foreach ($s['parMagasin'][$i] as $k => $v) {
+            $serie[$k] += $v;
+        }
+        $quatre[$i] = array_sum(array_slice($s['parMagasin'][$i], 8, 4));
+        $precedent[$i] = array_sum(array_slice($s['parMagasin'][$i], 4, 4));
+    }
+    $t4 = array_sum($quatre);
+    $tp = array_sum($precedent);
+    $total = array_sum($s['depuisLeDebut']);
+    $estMagasin = $a['type'] === 'magasin';
+    $delta = $tp > 0 ? ($t4 >= $tp ? '▲ +' : '▼ −') . number_format(abs($t4 - $tp) / $tp * 100, 0, ',', '') . ' %' : '';
+    $carte = 'background: var(--deck); border: 1px solid var(--line); border-radius: 16px; padding: 20px';
+    $etq = 'font-family: var(--display); font-weight: 600; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--mute)';
+    $tuile = fn (string $titre, string $valeur, string $legende): string => '<div style="' . $carte . '; display: flex; flex-direction: column; gap: 6px"><div style="' . $etq . '">' . $titre
+        . '</div><div style="font-size: 34px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums">' . $valeur . '</div><div style="font-size: 14px; color: var(--mute)">' . $legende . '</div></div>';
+
+    echo '<div><span class="kicker">Espace pro' . ($estMagasin ? ' · magasin' : ' · ' . count($ids) . ' magasins') . '</span>'
+        . '<h1 style="margin: 4px 0 0; font-size: 40px; line-height: 1.05; font-weight: 700; letter-spacing: -.02em">' . izr_h($estMagasin ? $a['nom'] : $a['enseigne']) . '</h1>'
+        . '<p style="margin: 8px 0 0; color: var(--mute)">Scans de ' . ($estMagasin ? 'votre QR code' : 'vos QR codes') . ' sur les 4 dernières semaines complètes, du ' . $s['debut']->format('d/m/Y') . ' au ' . $s['fin']->format('d/m/Y') . '.</p></div>';
+
+    echo '<section aria-label="Chiffres clés" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px">'
+        . $tuile('Scans du QR, 4 semaines', $n($t4), $delta !== '' ? '<span style="color: var(--trail); font-weight: 600">' . $delta . '</span> vs 4 sem. précédentes' : ($tp === 0 && $t4 === 0 ? 'Aucun scan sur la période' : 'Pas de période précédente à comparer'))
+        . $tuile('Scans depuis le début', $n($total), 'Tous vos QR codes confondus')
+        . ($estMagasin
+            ? $tuile('Semaine la plus forte', $n(max($serie)), 'sur les 12 dernières semaines')
+            : $tuile('Magasins actifs', $n(count(array_filter($quatre))) . ' sur ' . count($ids), 'avec au moins un scan sur 4 semaines'))
+        . '</section>';
+
+    $mesures = ['scans' => ['nom' => 'Scans', 'titre' => 'Scans du QR par semaine', 'unite' => 'scans', 'valeurs' => $serie, 'max' => max(4, (int) (ceil(max($serie) / 4) * 4))]];
+    $json = fn ($v): string => izr_h((string) json_encode($v, JSON_UNESCAPED_UNICODE));
+    echo '<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start"><div style="flex: 999 1 620px; min-width: 0; display: flex; flex-direction: column; gap: 24px">'
+        . '<section style="' . $carte . '; padding: 24px"><div class="tb-graph" data-mesures="' . $json($mesures) . '" data-semaines="' . $json($s['etiquettes']) . '"><noscript><p>Ce graphique a besoin de JavaScript.</p></noscript></div>'
+        . '<p style="margin: 10px 0 0; font-size: 13px; color: var(--mute)">Semaines complètes, du lundi au dimanche. Survolez une barre, ou parcourez-les au clavier, pour lire sa valeur.</p></section>';
+
+    if (!$estMagasin) {
+        uasort($quatre, fn ($x, $y) => $y <=> $x);
+        $lignes = '';
+        foreach (array_keys($quatre) as $i) {
+            $lignes .= '<tr><th scope="row" style="text-align: left; font-weight: 600">' . izr_h($annuaire[$i]['nom']) . '</th><td style="text-align: right">' . izr_h($annuaire[$i]['dept']) . '</td><td style="text-align: right">' . $n($quatre[$i])
+                . '</td><td style="text-align: right">' . $n($precedent[$i]) . '</td><td style="text-align: right">' . $n($s['depuisLeDebut'][$i]) . '</td></tr>';
+        }
+        echo '<section style="' . $carte . '; padding: 24px"><h2 style="margin: 0; font-size: 20px; font-weight: 600">Classement de vos magasins</h2><p style="margin: 4px 0 0; font-size: 14px; color: var(--mute)">Par scans sur les 4 dernières semaines.</p>'
+            . '<div style="overflow: auto; max-height: 560px; margin-top: 12px"><table class="t" style="min-width: 560px"><thead><tr><th scope="col" style="width: 40%; text-align: left">Magasin</th><th scope="col" style="width: 12%; text-align: right">Dép.</th><th scope="col" style="width: 16%; text-align: right">4 semaines</th><th scope="col" style="width: 16%; text-align: right">4 précédentes</th><th scope="col" style="width: 16%; text-align: right">Depuis le début</th></tr></thead><tbody>'
+            . $lignes . '</tbody><tfoot><tr><th scope="row" style="text-align: left">Total, ' . count($ids) . ' magasins</th><td><br></td><td style="text-align: right">' . $n($t4) . '</td><td style="text-align: right">' . $n($tp) . '</td><td style="text-align: right">' . $n($total) . '</td></tr></tfoot></table></div></section>';
+    }
+    echo '</div><aside style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 24px">';
+    if ($estMagasin) {
+        echo '<section style="' . $carte . '; padding: 24px"><h2 style="margin: 0; font-size: 20px; font-weight: 600">Le QR code du magasin</h2>'
+            . '<img src="/assets/qr/2027/' . izr_h($id) . '.png" width="320" height="320" alt="QR code de ' . izr_h($a['nom']) . '" style="display: block; width: 100%; max-width: 320px; height: auto; margin-top: 14px; border-radius: 12px">'
+            . '<p style="margin: 10px 0 0; font-size: 14px; color: var(--mute)">Valable du 1er janvier au 31 décembre 2027.</p>'
+            . '<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px"><a class="btn btn-ghost" href="/assets/qr/2027/' . izr_h($id) . '.png" download="qr-code-2027-' . izr_h($id) . '.png">Télécharger en PNG</a><a class="btn btn-ghost" href="/assets/qr/2027/' . izr_h($id) . '.svg" download="qr-code-2027-' . izr_h($id) . '.svg">Télécharger en SVG</a></div></section>';
+    }
+    echo '<section style="' . $carte . '; padding: 24px"><h2 style="margin: 0; font-size: 20px; font-weight: 600">Bientôt dans votre espace</h2>'
+        . '<p style="margin: 8px 0 0; color: var(--mute)">Les inscriptions et les ventes issues de ' . ($estMagasin ? 'votre QR code' : 'vos QR codes') . ' s\'afficheront ici dès qu\'elles seront reliées à l\'application. Aujourd\'hui, seuls les scans sont comptés.</p></section>'
+        . '<section style="' . $carte . '; padding: 24px"><h2 style="margin: 0; font-size: 20px; font-weight: 600">Une question</h2><p style="margin: 8px 0 0; color: var(--mute)">Écrivez-nous à <a href="mailto:support@izenride.com">support@izenride.com</a>.</p></section>'
+        . '</aside></div>';
+}
+
 /** Les magasins dont ce compte peut voir les chiffres : le sien, ou ceux de son enseigne pour une maison mère. */
 function izr_magasins_du_compte(string $id): array
 {
