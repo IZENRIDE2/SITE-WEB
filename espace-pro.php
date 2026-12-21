@@ -184,6 +184,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 if ($connecte || $partenaire !== null) {
     $_SESSION['vu'] = time();
+    // L'onglet « Centre de commandement » mène droit à son adresse ; tant qu'elle manque, à la case où la poser.
+    if ($connecte && ($_GET['vue'] ?? '') === 'commandement') {
+        header('Location: ' . (izr_commandement_lire() ?: '/espace-pro.html?vue=compte#relier'), true, 303);
+        exit;
+    }
     // Les statistiques et la console des comptes sont réservées à l'administrateur.
     $izrVue = !$connecte ? 'accueil' : (in_array($_GET['vue'] ?? '', ['comptes', 'compte', 'apercu'], true) ? (string) $_GET['vue'] : 'stats');
     $izrEcran = in_array($_GET['ecran'] ?? '', ['enseigne', 'magasin', 'vendeur', 'campagne'], true) ? (string) $_GET['ecran'] : 'enseigne';
@@ -216,6 +221,20 @@ if ($connecte || $partenaire !== null) {
             $_SESSION = [];
             session_regenerate_id(true);
             header('Location: /espace-pro.html?change=1', true, 303);
+            exit;
+        }
+    }
+    $izrErreurCommandement = '';
+    if ($izrVue === 'compte' && $_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'relier_commandement') {
+        $adresse = izr_commandement_adresse((string) ($_POST['adresse'] ?? ''));
+        if (!$jetonOk) {
+            $izrErreurCommandement = 'La page a expiré. Rechargez-la et réessayez.';
+        } elseif ($adresse === '') {
+            $izrErreurCommandement = 'Adresse incomplète. Copiez-la en entier, avec la suite de lettres et de chiffres qui la termine.';
+        } elseif (!izr_commandement_enregistrer($adresse)) {
+            $izrErreurCommandement = 'L\'hébergement a refusé l\'enregistrement. L\'onglet n\'a pas changé.';
+        } else {
+            header('Location: /espace-pro.html?vue=compte&relie=1#relier', true, 303);
             exit;
         }
     }

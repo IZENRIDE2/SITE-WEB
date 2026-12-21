@@ -172,6 +172,34 @@ function izr_admin_enregistrer(string $empreinte): bool
     return @rename($tmp, izr_fichier_admin());
 }
 
+/** L'adresse privée du centre de commandement, posée par l'administrateur. Ce dépôt est public : elle ne s'y écrit jamais. */
+function izr_fichier_commandement(): string
+{
+    return dirname(__DIR__) . '/espace-pro-commandement.txt';
+}
+
+/** Rend l'adresse au propre, ou '' : l'onglet ne mène qu'à une page privée d'un sous-domaine d'izenride.fr. */
+function izr_commandement_adresse(string $saisie): string
+{
+    $adresse = 'https://' . preg_replace('#^https://#i', '', trim($saisie));
+    return preg_match('#^https://[a-z0-9-]+\.izenride\.fr/(?:-?[a-z0-9]){16,64}$#Di', $adresse) ? $adresse : '';
+}
+
+function izr_commandement_lire(): string
+{
+    return izr_commandement_adresse((string) @file_get_contents(izr_fichier_commandement()));
+}
+
+function izr_commandement_enregistrer(string $adresse): bool
+{
+    $tmp = izr_fichier_commandement() . '.tmp';
+    if (@file_put_contents($tmp, $adresse, LOCK_EX) === false) {
+        return false;
+    }
+    @chmod($tmp, 0600);
+    return @rename($tmp, izr_fichier_commandement());
+}
+
 function izr_fichier_scans(): string
 {
     return dirname(__DIR__) . '/espace-pro-scans.json';

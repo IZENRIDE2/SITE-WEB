@@ -62,10 +62,13 @@ if ($izrEstVendeur) {
 .pro-validation h2::before{content:none}
 .pro-case{display:flex;gap:10px;align-items:flex-start;font-size:.95rem}
 .pro-case input{width:20px;height:20px;flex:none;margin-top:2px;accent-color:var(--action)}
-.pro-vues{display:flex;gap:4px}
+.pro-vues{display:flex;flex-wrap:wrap;gap:4px}
 .pro-vues a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;color:var(--mute);font-weight:600;text-decoration:none}
 .pro-vues a:hover{color:var(--ink)}
 .pro-vues a[aria-current="page"]{color:var(--ink);background:var(--asphalt);box-shadow:inset 0 0 0 1px var(--line)}
+.pro-vues .pro-special{color:var(--ink);box-shadow:inset 0 0 0 1px var(--signal)}
+.pro-vues .pro-special:hover{background:var(--action)}
+#relier{scroll-margin-top:84px}
 .pro-barre button{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
 </style>
 <link rel="stylesheet" href="assets/css/espace-pro.css?v=20261127h">
@@ -108,6 +111,7 @@ if ($izrEstVendeur) {
       <a href="espace-pro.html?vue=comptes"<?= $izrVue === 'comptes' ? ' aria-current="page"' : '' ?>>Comptes</a>
       <a href="espace-pro.html?vue=apercu"<?= $izrVue === 'apercu' ? ' aria-current="page"' : '' ?>>Tableaux de bord</a>
       <a href="espace-pro.html?vue=compte"<?= $izrVue === 'compte' ? ' aria-current="page"' : '' ?>>Mon compte</a>
+      <a class="pro-special" href="espace-pro.html?vue=commandement">Centre de commandement</a>
     </nav>
 <?php endif; ?>
     <form method="post" action="espace-pro.html">
@@ -153,6 +157,25 @@ if ($izrEstVendeur) {
         <input id="confirmation" name="confirmation" type="password" required minlength="14" autocomplete="new-password">
       </div>
       <button class="btn btn-primary" type="submit">Changer le mot de passe</button>
+    </form>
+<?php $izrRelie = izr_commandement_lire() !== ''; ?>
+    <form class="pro-carte pro-validation" id="relier" method="post" action="espace-pro.html?vue=compte#relier" autocomplete="off">
+      <input type="hidden" name="jeton" value="<?= $izrJeton ?>">
+      <input type="hidden" name="action" value="relier_commandement">
+      <h2>Centre de commandement</h2>
+<?php if ($izrErreurCommandement !== '') : ?>
+      <p class="pro-alerte" role="alert"><?= izr_h($izrErreurCommandement) ?></p>
+<?php elseif ($izrRelie) : ?>
+      <p class="pro-note"<?= ($_GET['relie'] ?? '') === '1' ? ' role="status"' : '' ?>><strong>L'onglet est relié.</strong> Pour en changer, collez une autre adresse privée.</p>
+<?php else : ?>
+      <p class="pro-note">L'onglet n'est pas encore relié. Collez l'adresse privée du centre de commandement.</p>
+<?php endif; ?>
+      <div class="pro-champ">
+        <label for="adresse">Adresse privée</label>
+        <input id="adresse" name="adresse" type="text" required maxlength="200" inputmode="url" autocapitalize="none" spellcheck="false" autocomplete="off">
+      </div>
+      <button class="btn btn-primary" type="submit"><?= $izrRelie ? 'Changer l\'adresse' : 'Relier l\'onglet' ?></button>
+      <p class="pro-note">Cette adresse est gardée sur l'hébergement, hors du site, et ne se réaffiche pas ici.</p>
     </form>
   </div>
 <?php elseif ($izrVue === 'comptes') : ?>
