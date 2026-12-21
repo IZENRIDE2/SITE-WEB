@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 const IZR_PRO = true;
 require __DIR__ . '/espace-pro-lib.php';
+require __DIR__ . '/espace-pro-tableau.php';
 
 // La même porte sert les deux espaces : « ?espace=vendeurs » n'en change que l'habillage.
 $coteVendeurs = ($_GET['espace'] ?? '') === 'vendeurs';
@@ -255,6 +256,25 @@ if ($connecte || $partenaire !== null) {
             header('Location: /espace-pro.html', true, 303);
             exit;
         }
+    }
+    // Tableaux de bord : objectif mensuel et export en tableur. Chaque compte n'agit que sur son périmètre :
+    // l'administrateur sur tout le réseau, une maison mère sur ses magasins, un magasin sur lui-même.
+    $izrErreurObjectif = '';
+    $izrPerimetre = null; // [clé de l'objectif, magasins visibles]
+    if ($connecte && $izrVue === 'stats') {
+        $izrPerimetre = ['direction', array_keys(array_filter(izr_annuaire(), fn (array $m): bool => $m['type'] === 'magasin'))];
+    } elseif ($partenaire !== null && ($izrPartenaire['type'] ?? '') !== 'vendeur') {
+        $izrPerimetre = [$partenaire, izr_magasins_du_compte($partenaire)];
+    }
+    if ($izrPerimetre !== null && $_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'objectif') {
+        $izrErreurObjectif = $jetonOk ? izr_tb_objectif_enregistrer($izrPerimetre[0], $_POST['objectif'] ?? '') : 'La page a expiré. Rechargez-la et réessayez.';
+        if ($izrErreurObjectif === '') {
+            header('Location: /espace-pro.html#objectif', true, 303);
+            exit;
+        }
+    }
+    if ($izrPerimetre !== null && $_SERVER['REQUEST_METHOD'] === 'GET' && ($_GET['export'] ?? '') === 'scans') {
+        izr_tb_exporter($izrPerimetre[1], izr_tb_periode($_GET), 'scans-izenride-' . $izrPerimetre[0]);
     }
     $izrIdPartenaire = $partenaire;
     $izrCompte = $partenaire !== null ? (izr_comptes_lire()[$partenaire] ?? []) : [];
