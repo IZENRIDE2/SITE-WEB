@@ -72,12 +72,13 @@ if ($izrEstVendeur) {
 .pro-barre button{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
 </style>
 <link rel="stylesheet" href="assets/css/espace-pro.css?v=20261127h">
-<?php if ($izrVue === 'apercu' || $izrVue === 'accueil') : ?>
+<?php if ($izrVue === 'apercu') : ?>
 <link rel="stylesheet" href="assets/css/tableaux-de-bord.css?v=20261220a">
 <script defer src="assets/js/tableaux-de-bord.js?v=20261220a"></script>
 <?php endif; ?>
-<?php if ($izrVue === 'stats') : ?>
-<script defer src="assets/js/espace-pro-stats.js?v=20261127h"></script>
+<?php if ($izrVue === 'stats' || $izrVue === 'accueil') : ?>
+<link rel="stylesheet" href="assets/css/tableau-de-bord-2.css?v=20261221a">
+<script defer src="assets/js/tableau-de-bord-2.js?v=20261221a"></script>
 <?php endif; ?>
 </head>
 <body class="page">
@@ -122,8 +123,7 @@ if ($izrEstVendeur) {
   </div>
 </div>
 <?php if ($izrVue === 'stats') : ?>
-  <script type="application/json" id="pro-donnees"><?= json_encode(izr_scans_30_jours(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
-  <div class="ps" id="pro-stats"><noscript><p class="ps-note">Cette page a besoin de JavaScript pour afficher les statistiques.</p></noscript></div>
+<?php izr_tb_direction($_GET, $izrJeton, $izrErreurObjectif); ?>
 <?php elseif ($izrVue === 'apercu') : ?>
   <nav class="tb-ecrans" aria-label="Écrans de démonstration">
 <?php foreach (['enseigne' => 'Enseigne', 'magasin' => 'Magasin', 'vendeur' => 'Vendeur', 'campagne' => 'Mise en avant'] as $izrCle => $izrNom) : ?>
@@ -181,16 +181,7 @@ if ($izrEstVendeur) {
 <?php elseif ($izrVue === 'comptes') : ?>
 <?php izr_console_afficher($izrConsole, $izrJeton, $_GET); ?>
 <?php elseif ($izrEstVendeur) : ?>
-  <div class="tb">
-    <div><span class="kicker">Espace vendeurs</span><h1 style="margin: 4px 0 0; font-size: 40px; line-height: 1.05; font-weight: 700; letter-spacing: -.02em"><?= izr_h($izrPartenaire['nom']) ?></h1><p style="margin: 8px 0 0; color: var(--mute)">Votre compte vendeur est ouvert. Connecté avec <?= izr_h($izrPartenaire['email']) ?>.</p></div>
-    <section aria-label="Votre compte" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px">
-      <div style="background: var(--deck); border: 1px solid var(--line); border-radius: 16px; padding: 20px"><div style="font-family: var(--display); font-weight: 600; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--mute)">Statut</div><div style="font-size: 24px; font-weight: 700; margin-top: 4px">Vendeur agréé</div><p style="margin: 6px 0 0; font-size: 14px; color: var(--mute)">Compte ouvert le <?= izr_date($izrPartenaire['cree'] ?: null) ?>.</p></div>
-      <div style="background: var(--deck); border: 1px solid var(--line); border-radius: 16px; padding: 20px"><div style="font-family: var(--display); font-weight: 600; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--mute)">Marketplace</div><div style="font-size: 24px; font-weight: 700; margin-top: 4px">Ouverture prochaine</div><p style="margin: 6px 0 0; font-size: 14px; color: var(--mute)">Vos annonces, vos commandes et vos ventes s'afficheront ici dès l'ouverture.</p></div>
-      <div style="background: var(--deck); border: 1px solid var(--line); border-radius: 16px; padding: 20px"><div style="font-family: var(--display); font-weight: 600; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--mute)">Une question</div><div style="font-size: 24px; font-weight: 700; margin-top: 4px">Votre contact IzenRide</div><p style="margin: 6px 0 0; font-size: 14px; color: var(--mute)"><a href="mailto:direction@izenride.com">direction@izenride.com</a> : catalogue, contrat, mot de passe.</p></div>
-    </section>
-    <h2 style="margin: 8px 0 0; font-size: 24px; font-weight: 600">Aperçu de votre futur tableau de bord</h2>
-<?php require __DIR__ . '/espace-pro-apercu-vendeurseul.php'; ?>
-  </div>
+<?php izr_tb_vendeur($izrIdPartenaire, $izrPartenaire, $izrCompte); ?>
 <?php else : ?>
   <div class="ps">
     <div><span class="kicker">Espace pro</span><h1>Bienvenue</h1><p class="lede"><?= izr_h($izrPartenaire['nom']) ?></p></div>
@@ -224,9 +215,7 @@ if ($izrEstVendeur) {
     </form>
 <?php endif; ?>
   </div>
-  <div class="tb pro-tb">
-<?php izr_tableau_de_bord_afficher($izrIdPartenaire, $izrPartenaire); ?>
-  </div>
+<?php if ($izrPartenaire['type'] === 'magasin') { izr_tb_magasin($izrIdPartenaire, $izrPartenaire, $_GET, $izrJeton, $izrErreurObjectif); } else { izr_tb_enseigne($izrIdPartenaire, $izrPartenaire, $_GET, $izrJeton, $izrErreurObjectif); } ?>
 <?php endif; ?>
 </main>
 
