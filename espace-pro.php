@@ -159,6 +159,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['vu'] = time();
                 $_SESSION['jeton'] = bin2hex(random_bytes(32));
                 @unlink(izr_fichier_essais());
+                if (!empty($_SESSION['commandement'])) {
+                    // Pas une redirection : partie d'un formulaire, le navigateur l'arrêterait à la sortie du site (form-action).
+                    header('Refresh: 0; url=/espace-pro.html?vue=commandement');
+                    exit('<!doctype html><body style="background:#000"><a style="color:#fff" href="/espace-pro.html?vue=commandement">Centre de commandement</a>');
+                }
                 header('Location: /espace-pro.html', true, 303);
                 exit;
             }
@@ -186,7 +191,7 @@ if ($connecte || $partenaire !== null) {
     $_SESSION['vu'] = time();
     // L'onglet « Centre de commandement » mène droit à son adresse ; tant qu'elle manque, à la case où la poser.
     if ($connecte && ($_GET['vue'] ?? '') === 'commandement') {
-        header('Location: ' . (izr_commandement_lire() ?: '/espace-pro.html?vue=compte#relier'), true, 303);
+        header('Location: ' . (izr_commandement_entree() ?: '/espace-pro.html?vue=compte#relier'), true, 303);
         exit;
     }
     // Les statistiques et la console des comptes sont réservées à l'administrateur.
@@ -263,6 +268,11 @@ if ($connecte || $partenaire !== null) {
     define('IZR_PRO_OK', true);
     require __DIR__ . '/espace-pro-contenu.php';
     exit;
+}
+
+// Venu par l'onglet sans être connecté : l'administrateur y arrivera après sa connexion. La page n'en dit rien.
+if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+    $_SESSION['commandement'] = ($_GET['vue'] ?? '') === 'commandement';
 }
 
 $titre = $coteVendeurs ? 'Connexion à votre espace vendeur — IzenRide' : 'Connexion à l\'espace pro — IzenRide';

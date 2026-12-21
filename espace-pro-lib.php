@@ -200,6 +200,78 @@ function izr_commandement_enregistrer(string $adresse): bool
     return @rename($tmp, izr_fichier_commandement());
 }
 
+const IZR_BILLET_DUREE = 60; // secondes : le temps d'une redirection
+
+function izr_fichier_billets(): string
+{
+    return dirname(__DIR__) . '/espace-pro-billets.json';
+}
+
+/** Les billets encore valables : empreinte => échéance. */
+function izr_billets_lire(): array
+{
+    $d = json_decode((string) @file_get_contents(izr_fichier_billets()), true);
+    return array_filter(is_array($d) ? $d : [], static fn ($fin): bool => is_int($fin) && $fin >= time());
+}
+
+/** Lit, modifie et réécrit le fichier des billets sous verrou. Rend false si l'écriture échoue. */
+function izr_billets_modifier(callable $modifier): bool
+{
+    $fichier = izr_fichier_billets();
+    $verrou = @fopen($fichier . '.verrou', 'c');
+    if ($verrou === false || !flock($verrou, LOCK_EX)) {
+        return false;
+    }
+    try {
+        $billets = izr_billets_lire();
+        $modifier($billets);
+        if (@file_put_contents($fichier . '.tmp', json_encode($billets)) === false) {
+            return false;
+        }
+        @chmod($fichier . '.tmp', 0600);
+        return @rename($fichier . '.tmp', $fichier);
+    } finally {
+        flock($verrou, LOCK_UN);
+        fclose($verrou);
+    }
+}
+
+/** Un billet neuf, ou '' si l'hébergement refuse de l'écrire. Seule son empreinte est gardée. */
+function izr_billet_creer(): string
+{
+    $billet = bin2hex(random_bytes(32));
+    $ecrit = izr_billets_modifier(static function (array &$billets) use ($billet): void {
+        $billets[hash('sha256', $billet)] = time() + IZR_BILLET_DUREE;
+    });
+    return $ecrit ? $billet : '';
+}
+
+/** Vrai une seule fois par billet, et dans la minute. */
+function izr_billet_prendre(string $billet): bool
+{
+    $empreinte = hash('sha256', $billet);
+    if (!isset(izr_billets_lire()[$empreinte])) {
+        return false; // un inconnu ne fait rien écrire
+    }
+    $bon = false;
+    $ecrit = izr_billets_modifier(static function (array &$billets) use ($empreinte, &$bon): void {
+        $bon = isset($billets[$empreinte]);
+        unset($billets[$empreinte]);
+    });
+    return $ecrit && $bon;
+}
+
+/**
+ * Où mène l'onglet : l'adresse privée, et un billet qui dit au centre de commandement que l'administrateur du site vient
+ * de cliquer. Il nous le rend aussitôt (espace-pro-billet.php). '' tant que l'onglet n'est pas relié.
+ */
+function izr_commandement_entree(): string
+{
+    $adresse = izr_commandement_lire();
+    $billet = $adresse === '' ? '' : izr_billet_creer();
+    return $billet === '' ? $adresse : $adresse . '?billet=' . $billet;
+}
+
 function izr_fichier_scans(): string
 {
     return dirname(__DIR__) . '/espace-pro-scans.json';
