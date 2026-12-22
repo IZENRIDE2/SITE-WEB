@@ -187,7 +187,7 @@ if ($izrEstVendeur) {
     <div><span class="kicker">Espace pro</span><h1>Bienvenue</h1><p class="lede"><?= izr_h($izrPartenaire['nom']) ?></p></div>
 <?php if (!empty($izrCompte['valide'])) : ?>
     <p class="ps-note" role="status"><strong>Votre compte est validé</strong> depuis le <?= izr_date($izrCompte['valide']) ?>. <?= empty($izrCompte['envoye']) ? 'IzenRide vous enverra vos informations' : 'Vos informations vous ont été envoyées' ?> (accès, QR code, mode d'emploi) à l'adresse <?= izr_h($izrCompte['contact']['email'] ?? '') ?>.<?= empty($izrCompte['envoye']) ? '' : ' Pensez à vérifier vos courriers indésirables.' ?></p>
-    <p class="lede">Contact : <?= izr_h(($izrCompte['contact']['nom'] ?? '') . (($izrCompte['contact']['telephone'] ?? '') !== '' ? ' · ' . $izrCompte['contact']['telephone'] : '')) ?>. Pour modifier ces coordonnées, écrivez à <a href="mailto:support@izenride.com">support@izenride.com</a>.</p>
+    <p class="lede">Contact : <?= izr_h(($izrCompte['contact']['nom'] ?? '') . (($izrCompte['contact']['telephone'] ?? '') !== '' ? ' · ' . $izrCompte['contact']['telephone'] : '')) ?>. Pour modifier ces coordonnées, écrivez à <a href="mailto:support@izenride.fr">support@izenride.fr</a>.</p>
 <?php else : ?>
     <form class="pro-carte pro-validation" method="post" action="espace-pro.html">
       <input type="hidden" name="jeton" value="<?= $izrJeton ?>">

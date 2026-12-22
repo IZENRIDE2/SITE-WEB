@@ -351,7 +351,7 @@ function izr_valider_compte(string $id, array $post): string
     // Une validation ne se rejoue pas : sinon un compte connecté changerait son adresse et ferait
     // repartir l'e-mail d'informations autant de fois qu'il le veut.
     if (!empty(izr_comptes_lire()[$id]['valide'])) {
-        return 'Ce compte est déjà validé. Pour modifier vos coordonnées, écrivez à support@izenride.com.';
+        return 'Ce compte est déjà validé. Pour modifier vos coordonnées, écrivez à support@izenride.fr.';
     }
     $email = strtolower(izr_ligne((string) ($post['contact_email'] ?? ''), 160));
     $nom = izr_ligne((string) ($post['contact_nom'] ?? ''), 80);
