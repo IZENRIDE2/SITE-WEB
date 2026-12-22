@@ -380,7 +380,7 @@ $jeton = htmlspecialchars($_SESSION['jeton'], ENT_QUOTES, 'UTF-8');
 <?php if ($coteVendeurs) : ?>
       <p class="pro-note">Connectez-vous avec l'adresse e-mail de votre compte vendeur. Pas encore vendeur ? <a href="espace-vendeurs.html#demande">Demandez l'agrément</a>.</p>
 <?php else : ?>
-      <p class="pro-note">Vous êtes une enseigne ou un magasin moto ? Écrivez-nous à <a href="mailto:support@izenride.com">support@izenride.com</a> pour demander un accès.</p>
+      <p class="pro-note">Vous êtes une enseigne ou un magasin moto ? Écrivez-nous à <a href="mailto:support@izenride.fr">support@izenride.fr</a> pour demander un accès.</p>
 <?php endif; ?>
     </form>
   </section>
@@ -413,7 +413,7 @@ $jeton = htmlspecialchars($_SESSION['jeton'], ENT_QUOTES, 'UTF-8');
       <a href="confidentialite.html">Confidentialité</a>
       <a href="suppression-compte.html">Supprimer mon compte</a>
       <a href="support.html">Aide</a>
-      <a href="mailto:support@izenride.com">support@izenride.com</a>
+      <a href="mailto:support@izenride.fr">support@izenride.fr</a>
     </nav>
     <p>© 2026 IZEN RIDE SAS, 4 rue Massilie, 13420 Gémenos. RCS Marseille 981 848 922.</p>
   </div>
