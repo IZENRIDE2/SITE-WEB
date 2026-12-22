@@ -389,7 +389,7 @@ function izr_courriel(string $a, string $objet, string $texte, array $pieces = [
     $corps .= '--' . $limite . "--\r\n";
     // Expéditeur sur izenride.fr (domaine rattaché à l'hébergement) : le relais d'OVH refuse support@izenride.com
     // (« From header domain does not align with authenticated domain », 2026-12-10). Les réponses vont au support.
-    $entetes = "From: IzenRide <site@izenride.fr>\r\nReply-To: support@izenride.com\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"" . $limite . '"';
+    $entetes = "From: IzenRide <site@izenride.fr>\r\nReply-To: support@izenride.fr\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"" . $limite . '"';
     return @mail($a, mb_encode_mimeheader($objet, 'UTF-8', 'B', "\r\n"), $corps, $entetes);
 }
 
@@ -441,7 +441,7 @@ function izr_envoyer_informations(string $id): string
             . "VOS CHIFFRES\n"
             . 'Scans des QR codes de vos magasins au ' . $aujourdhui . ' : ' . izr_scans_total($ids) . "\n\n";
     }
-    $t .= "Une question ? Écrivez-nous à support@izenride.com.\n\nL'équipe IzenRide\n";
+    $t .= "Une question ? Écrivez-nous à support@izenride.fr.\n\nL'équipe IzenRide\n";
 
     $pieces = [];
     $image = $estMagasin ? @file_get_contents(__DIR__ . '/assets/qr/2027/' . $id . '.png') : false;

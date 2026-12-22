@@ -131,7 +131,7 @@ if ($etat !== 'valide') {
       <a href="/confidentialite.html">Confidentialité</a>
       <a href="/suppression-compte.html">Supprimer mon compte</a>
       <a href="/support.html">Aide</a>
-      <a href="mailto:support@izenride.com">support@izenride.com</a>
+      <a href="mailto:support@izenride.fr">support@izenride.fr</a>
     </nav>
     <p>© 2026 IZEN RIDE SAS, 4 rue Massilie, 13420 Gémenos. RCS Marseille 981 848 922.</p>
   </div>

@@ -137,7 +137,7 @@ foreach ($annuaire as $id => $a) {
     }
     $t .= "\nINSCRIPTIONS ET FORFAITS\nCes chiffres ne sont pas encore disponibles dans le rapport.\n\n"
         . "Vos chiffres en direct : https://izenride.fr/espace-pro.html\n\n"
-        . "Une question ? Écrivez-nous à support@izenride.com.\n\nL'équipe IzenRide\n";
+        . "Une question ? Écrivez-nous à support@izenride.fr.\n\nL'équipe IzenRide\n";
 
     if ($essai) {
         echo "--- $id -> $email\n$objet\n$t\n";
