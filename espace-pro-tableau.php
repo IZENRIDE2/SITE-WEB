@@ -355,7 +355,7 @@ function izr_tb_objectif_bloc(array $ids, string $cle, string $jeton, string $er
 
 function izr_tb_avenir(string $titre, string $texte): void
 {
-    echo '<section class="tb2-carte tb2-avenir" aria-label="Bientôt"><h2>' . $titre . '</h2><p class="tb2-texte">' . $texte . '</p><p class="tb2-texte">Une question : <a href="mailto:support@izenride.com">support@izenride.com</a></p></section>';
+    echo '<section class="tb2-carte tb2-avenir" aria-label="Bientôt"><h2>' . $titre . '</h2><p class="tb2-texte">' . $texte . '</p><p class="tb2-texte">Une question : <a href="mailto:support@izenride.fr">support@izenride.fr</a></p></section>';
 }
 
 function izr_tb_carte(array $c, array $ids, array $classes, string $titre, string $legende): void
@@ -668,10 +668,10 @@ function izr_tb_vendeur(string $id, array $a, array $compte): void
         . $etape(4, 'Première annonce publiée', 'À faire depuis l\'application IzenRide, rubrique marketplace.', false) . '</ol></section>'
         . '<section class="tb2-carte" id="compte" aria-label="Mon compte"><h2>Mon compte</h2><div class="tb2-liste"><div><span class="tb2-pale">Raison sociale</span><span>' . izr_h($a['nom']) . '</span></div>'
         . '<div><span class="tb2-pale">E-mail de connexion</span><span>' . izr_h($a['email'] !== '' ? $a['email'] : '—') . '</span></div>'
-        . '<div><span class="tb2-pale">Identifiant</span><span>' . izr_h($id) . '</span></div></div><p class="tb2-note">Pour modifier ces informations ou votre mot de passe, écrivez à <a href="mailto:support@izenride.com">support@izenride.com</a>.</p></section></div>';
+        . '<div><span class="tb2-pale">Identifiant</span><span>' . izr_h($id) . '</span></div></div><p class="tb2-note">Pour modifier ces informations ou votre mot de passe, écrivez à <a href="mailto:support@izenride.fr">support@izenride.fr</a>.</p></section></div>';
     echo '<div class="tb2-grille" id="annonces">'
         . $vide('Mes annonces', 'Vos annonces publiées dans l\'application apparaîtront ici.', ['Annonces en ligne, en attente et vendues', 'Vues et mises en favori par annonce', 'Annonces à mettre à jour'])
         . $vide('Mes ventes', 'Vos ventes réalisées dans l\'application apparaîtront ici.', ['Ventes par semaine et par mois', 'Montants TTC et HT', 'Relevé à télécharger en tableur'])
         . $vide('Mon audience', 'Les motards qui consultent vos annonces apparaîtront ici.', ['Visites de votre boutique', 'Régions où vos annonces sont vues', 'Messages reçus et délai de réponse']) . '</div>';
-    echo '<section class="tb2-carte" id="aide" aria-label="Aide"><h2>Une question sur votre compte</h2><p class="tb2-texte">Écrivez-nous à <a href="mailto:support@izenride.com">support@izenride.com</a>.</p></section></div>';
+    echo '<section class="tb2-carte" id="aide" aria-label="Aide"><h2>Une question sur votre compte</h2><p class="tb2-texte">Écrivez-nous à <a href="mailto:support@izenride.fr">support@izenride.fr</a>.</p></section></div>';
 }
