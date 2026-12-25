@@ -467,6 +467,24 @@ function izr_tb_etat_qr(DateTimeImmutable $auj): array
     return ['Actif', 'Valable jusqu\'au 1er janvier 2028 inclus, encore ' . $auj->diff($fin)->days . ' jours.', true];
 }
 
+/** Santé des données, pour la direction : rien n'est perdu, chaque magasin a son QR code, les sauvegardes tournent. */
+function izr_tb_sante(): void
+{
+    $s = izr_donnees_sante();
+    $ligne = function (string $nom, string $valeur, bool $ok): string {
+        return '<div><span class="tb2-pale">' . $nom . '</span><span><b class="tb2-etat' . ($ok ? ' tb2-actif' : ' tb2-alerte') . '">' . $valeur . '</b></span></div>';
+    };
+    $qrOk = $s['magasins'] === $s['uniques'] && !$s['sans_fichier'] && !$s['inconnus'];
+    $scansOk = $s['manquants'] === 0 && !$s['illisible'];
+    echo '<section class="tb2-carte" id="sante" aria-label="Santé des données"><h2>Santé des données</h2><div class="tb2-liste">'
+        . $ligne('QR codes', $qrOk ? $s['uniques'] . ' magasins, un QR code chacun' : 'À contrôler : ' . count($s['sans_fichier']) . ' magasin(s) sans fichier, ' . count($s['inconnus']) . ' scan(s) d\'origine inconnue', $qrOk)
+        . $ligne('Scans', $s['illisible'] ? 'Compteur illisible' : ($s['manquants'] > 0 ? $s['manquants'] . ' scan(s) à rattraper' : izr_tb_nf($s['au_journal']) . ' au journal, tous comptés'), $scansOk)
+        . $ligne('Dernière sauvegarde', $s['derniere_sauvegarde'] !== '' ? izr_tb_jour(new DateTimeImmutable($s['derniere_sauvegarde'])) . ' (' . $s['sauvegardes'] . ' conservées)' : 'Aucune pour l\'instant', $s['derniere_sauvegarde'] !== '' || $s['au_journal'] === 0)
+        . $ligne('Écriture des données', $s['inscriptible'] ? 'Possible' : 'IMPOSSIBLE', $s['inscriptible'])
+        . $ligne('Alertes sur 7 jours', $s['erreurs_7j'] === 0 ? 'Aucune' : (string) $s['erreurs_7j'], $s['erreurs_7j'] === 0)
+        . '</div><p class="tb2-note">' . ($s['derniere_erreur'] !== '' ? 'Dernière alerte : ' . izr_h(str_replace("\t", ' · ', $s['derniere_erreur'])) : 'Chaque scan est écrit dans un journal puis compté ; les fichiers sont copiés une fois par jour et gardés 35 jours. Toute panne vous est signalée par e-mail.') . '</p></section>';
+}
+
 /* ───────────────────────────── Les quatre tableaux de bord ───────────────────────────── */
 
 function izr_tb_magasin(string $id, array $a, array $get, string $jeton, string $erreurObjectif): void
@@ -629,7 +647,7 @@ function izr_tb_direction(array $get, string $jeton, string $erreurObjectif): vo
     }
 
     echo '<div class="tb2">';
-    izr_tb_tete('Tableau de bord · direction', 'Réseau partenaires', $c, izr_tb_ancres(['scans' => 'Scans du réseau', 'carte' => 'Carte de France', 'enseignes' => 'Enseignes', 'classement' => 'Classement', 'supports' => 'QR codes et affiches', 'comptes' => 'Comptes', 'relance' => 'Magasins à relancer']));
+    izr_tb_tete('Tableau de bord · direction', 'Réseau partenaires', $c, izr_tb_ancres(['scans' => 'Scans du réseau', 'carte' => 'Carte de France', 'enseignes' => 'Enseignes', 'classement' => 'Classement', 'supports' => 'QR codes et affiches', 'comptes' => 'Comptes', 'relance' => 'Magasins à relancer', 'sante' => 'Santé des données']));
     echo '<section class="tb2-kpis" aria-label="Chiffres clés">' . izr_tb_hero('Scans des QR codes, toutes enseignes', $c)
         . izr_tb_tuile('Magasins actifs', count(array_filter($c['totaux'])) . '<small> sur ' . count($ids) . '</small>', 'Au moins un scan sur la période')
         . izr_tb_tuile('Comptes validés', $n['valide'] . '<small> sur ' . count($annuaire) . '</small>', count($ids) . ' magasins et ' . count($parEnseigne) . ' maisons mères')
@@ -665,6 +683,7 @@ function izr_tb_direction(array $get, string $jeton, string $erreurObjectif): vo
     [$etat, $detail] = izr_tb_etat_qr($c['aujourdhui']);
     echo '<section class="tb2-carte" aria-label="Suivi"><h2>Suivi automatique</h2><div class="tb2-liste"><div><span class="tb2-pale">Prochain rapport aux partenaires</span><span>' . izr_tb_prochain_rapport($c['aujourdhui']) . '</span></div>'
         . '<div><span class="tb2-pale">QR codes 2027</span><span>' . $etat . '</span></div><div><span class="tb2-pale">Validité</span><span>du 1er janvier 2027 au 1er janvier 2028</span></div></div><p class="tb2-note">' . $detail . '</p></section>';
+    izr_tb_sante();
     izr_tb_avenir('Bientôt : inscriptions et chiffre d\'affaires', 'Les inscriptions, les pass vendus et le chiffre d\'affaires TTC et HT par magasin s\'afficheront ici dès que les ventes de l\'application seront reliées au site. Aujourd\'hui, seuls les scans sont comptés.');
     echo '</div></div>';
 }

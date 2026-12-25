@@ -23,6 +23,11 @@ $fuseau = new DateTimeZone(IZR_FUSEAU_DAFFICHAGE);
 $maintenant = new DateTimeImmutable(is_string($options['simuler'] ?? null) ? $options['simuler'] : 'now', $fuseau);
 $essai = isset($options['essai']);
 
+// À chaque passage de la tâche planifiée : rapprochement du compteur et sauvegarde du jour (une fois par jour).
+if (!$essai && !isset($options['simuler'])) {
+    izr_entretien_quotidien();
+}
+
 // Le lundi de la semaine en cours : le rapport couvre les sept jours qui le précèdent.
 $lundi = $maintenant->modify('monday this week')->setTime(0, 0);
 // Uniquement le lundi matin, de 9 h à midi : un passage manqué n'est pas rattrapé plus tard dans la
