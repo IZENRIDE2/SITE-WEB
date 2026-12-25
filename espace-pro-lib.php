@@ -424,7 +424,7 @@ function izr_envoyer_informations(string $id): string
         $t .= "VOTRE QR CODE 2027\n"
             . "Il est joint à cet e-mail et disponible à cette adresse :\n"
             . 'https://izenride.fr/assets/qr/2027/' . $id . ".png\n"
-            . "Il est valable du 1er janvier au 31 décembre 2027.\n\n"
+            . "Il est valable du 1er janvier 2027 au 1er janvier 2028.\n\n"
             . "MODE D'EMPLOI\n"
             . "1. Imprimez le QR code (10 cm de côté au minimum) et affichez-le à l'accueil ou près de la caisse.\n"
             . "2. Votre client le scanne avec l'appareil photo de son téléphone.\n"
@@ -434,7 +434,7 @@ function izr_envoyer_informations(string $id): string
             . 'Scans de votre QR code au ' . $aujourdhui . ' : ' . izr_scans_total($ids) . "\n\n";
     } else {
         $t .= "MODE D'EMPLOI\n"
-            . 'Chacun de vos ' . count($ids) . " magasins dispose de son propre QR code, valable du 1er janvier au 31 décembre 2027.\n"
+            . 'Chacun de vos ' . count($ids) . " magasins dispose de son propre QR code, valable du 1er janvier 2027 au 1er janvier 2028.\n"
             . "Le magasin l'affiche à l'accueil ou près de la caisse ; le client le scanne avec son téléphone,\n"
             . "arrive sur une page IzenRide au nom du magasin et télécharge l'application.\n"
             . "Chaque scan est compté pour le magasin concerné.\n\n"

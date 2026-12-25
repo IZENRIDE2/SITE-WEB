@@ -9,7 +9,8 @@ const IZR_PRO = true;
 require __DIR__ . '/espace-pro-lib.php';
 const IZR_FUSEAU_QR = 'Europe/Paris'; // la validité s'entend à l'heure française, celle des magasins
 // Campagnes : année du QR code => [premier jour, lendemain du dernier jour]
-const IZR_QR_CAMPAGNES = ['2027' => ['2027-01-01', '2028-01-01']];
+// Les QR codes 2027 valent du 1er janvier 2027 au 1er janvier 2028 inclus : ils expirent le 2 janvier 2028 à 0 h.
+const IZR_QR_CAMPAGNES = ['2027' => ['2027-01-01', '2028-01-02']];
 
 header('Cache-Control: no-store');
 header('X-Robots-Tag: noindex, nofollow');
