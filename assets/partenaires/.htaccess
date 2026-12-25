@@ -1,0 +1,4 @@
+# Supports des magasins partenaires : téléchargeables, mais hors des moteurs de recherche
+<IfModule mod_headers.c>
+Header set X-Robots-Tag "noindex, nofollow"
+</IfModule>

@@ -380,6 +380,26 @@ function izr_tb_carte(array $c, array $ids, array $classes, string $titre, strin
         . '<p class="tb2-note">La taille d\'un point suit ses scans ; les cinq premiers magasins sont cerclés de blanc. Survolez un point pour lire son nom.</p></section>';
 }
 
+/** Adresse d'un support imprimable du magasin : affiche.pdf, qr.pdf ou qr.png (QR code habillé du logo). */
+function izr_tb_support(string $id, string $fichier): string
+{
+    return 'assets/partenaires/2027/' . izr_h($id) . '-' . $fichier . '?v=20261225';
+}
+
+/** Les supports imprimables de ces magasins, repliés : une ligne par magasin. */
+function izr_tb_supports(array $ids): void
+{
+    $annuaire = izr_annuaire();
+    echo '<section class="tb2-carte" id="supports" aria-label="QR codes et affiches"><h2>QR codes et affiches des magasins</h2>'
+        . '<p class="tb2-texte">Une affiche A4 et un QR code habillé du logo IzenRide par magasin, prêts à imprimer. La seconde page de l\'affiche est la fiche réservée à l\'équipe du magasin.</p>'
+        . '<details class="tb2-details"><summary>Afficher les ' . count($ids) . ' magasins</summary><div class="tb2-defile"><table class="tb2-t"><thead><tr><th scope="col" class="tb2-g">Magasin</th><th scope="col">Affiche</th><th scope="col" colspan="2">QR code avec logo</th></tr></thead><tbody>';
+    foreach ($ids as $id) {
+        echo '<tr><th scope="row" class="tb2-g">' . izr_h($annuaire[$id]['nom']) . '</th><td><a href="' . izr_tb_support($id, 'affiche.pdf') . '" download>Affiche PDF</a></td>'
+            . '<td><a href="' . izr_tb_support($id, 'qr.pdf') . '" download>PDF</a></td><td><a href="' . izr_tb_support($id, 'qr.png') . '" download>Image</a></td></tr>';
+    }
+    echo '</tbody></table></div></details></section>';
+}
+
 function izr_tb_classement(array $c, bool $avecEnseigne, string $titre): void
 {
     $annuaire = izr_annuaire();
@@ -480,7 +500,7 @@ function izr_tb_magasin(string $id, array $a, array $get, string $jeton, string 
     $e = izr_h($a['enseigne']);
 
     echo '<div class="tb2">';
-    izr_tb_tete('Tableau de bord · magasin', $a['nom'], $c, izr_tb_ancres(['scans' => 'Scans du QR code', 'objectif' => 'Objectif du mois', 'qr' => 'Mon QR code', 'comparaison' => 'Comparaison', 'journal' => 'Journal']));
+    izr_tb_tete('Tableau de bord · magasin', $a['nom'], $c, izr_tb_ancres(['scans' => 'Scans du QR code', 'objectif' => 'Objectif du mois', 'qr' => 'QR code et affiche', 'comparaison' => 'Comparaison', 'journal' => 'Journal']));
     echo '<section class="tb2-kpis" aria-label="Chiffres clés">' . izr_tb_hero('Scans du QR code', $moi)
         . izr_tb_tuile('Moyenne par jour', izr_tb_nf($moi['total'] / $c['n'], 1), $actifs . ' jour' . ($actifs > 1 ? 's' : '') . ' avec au moins un scan sur ' . $c['n'])
         . izr_tb_tuile('Meilleure journée', $serie[$meilleur] > 0 ? izr_tb_nf($serie[$meilleur]) . ' scans' : '—', $serie[$meilleur] > 0 ? izr_tb_jour($c['jours'][$meilleur], true) : 'Pas encore de scan sur la période')
@@ -492,9 +512,12 @@ function izr_tb_magasin(string $id, array $a, array $get, string $jeton, string 
     izr_tb_objectif_bloc([$id], $id, $jeton, $erreurObjectif);
     [$etat, $detail, $actif] = izr_tb_etat_qr($c['aujourdhui']);
     $der = $c['dernier'][$id] ?? '';
-    echo '<section class="tb2-carte" id="qr" aria-label="Mon QR code"><h2>Mon QR code 2027</h2><div class="tb2-qr"><img src="assets/qr/2027/' . izr_h($id) . '.svg" alt="QR code 2027 de ' . izr_h($a['nom']) . '" width="112" height="112">'
+    echo '<section class="tb2-carte" id="qr" aria-label="QR code et affiche"><h2>QR code et affiche 2027</h2><div class="tb2-qr"><img src="assets/qr/2027/' . izr_h($id) . '.svg" alt="QR code 2027 de ' . izr_h($a['nom']) . '" width="112" height="112">'
         . '<div><b class="tb2-etat' . ($actif ? ' tb2-actif' : '') . '">' . $etat . '</b><p class="tb2-texte">' . $detail . '</p><p class="tb2-note">' . ($der === '' ? 'Pas encore de scan.' : 'Dernier scan : ' . izr_tb_jour(new DateTimeImmutable($der), true)) . '</p></div></div>'
-        . '<div class="tb2-boutons"><a class="tb2-btn" href="assets/qr/2027/' . izr_h($id) . '.png" download>Image PNG</a><a class="tb2-btn" href="assets/qr/2027/' . izr_h($id) . '.svg" download>Vectoriel SVG</a></div></section>';
+        . '<div class="tb2-boutons"><a class="tb2-btn tb2-btn-plein tb2-large" href="' . izr_tb_support($id, 'affiche.pdf') . '" download>Affiche à imprimer (PDF)</a>'
+        . '<a class="tb2-btn" href="' . izr_tb_support($id, 'qr.pdf') . '" download>QR code avec logo (PDF)</a><a class="tb2-btn" href="' . izr_tb_support($id, 'qr.png') . '" download>QR code avec logo (image)</a>'
+        . '<a class="tb2-btn" href="assets/qr/2027/' . izr_h($id) . '.png" download>QR code seul (PNG)</a><a class="tb2-btn" href="assets/qr/2027/' . izr_h($id) . '.svg" download>QR code seul (SVG)</a></div>'
+        . '<p class="tb2-note">L\'affiche tient sur une page A4 ; sa seconde page est la fiche réservée à votre équipe.</p></section>';
     echo '</div></div>';
 
     echo '<div class="tb2-grille" id="comparaison">';
@@ -547,7 +570,7 @@ function izr_tb_enseigne(string $id, array $a, array $get, string $jeton, string
     $e = $a['enseigne'];
 
     echo '<div class="tb2">';
-    izr_tb_tete('Tableau de bord · maison mère', $e, $c, izr_tb_ancres(['scans' => 'Scans du réseau', 'carte' => 'Carte des magasins', 'classement' => 'Classement', 'relance' => 'Magasins à relancer', 'objectif' => 'Objectif du mois']));
+    izr_tb_tete('Tableau de bord · maison mère', $e, $c, izr_tb_ancres(['scans' => 'Scans du réseau', 'carte' => 'Carte des magasins', 'classement' => 'Classement', 'supports' => 'QR codes et affiches', 'relance' => 'Magasins à relancer', 'objectif' => 'Objectif du mois']));
     echo '<section class="tb2-kpis" aria-label="Chiffres clés">' . izr_tb_hero('Scans des QR codes du réseau', $c)
         . izr_tb_tuile('Magasins actifs', $actifs . '<small> sur ' . $nb . '</small>', 'Au moins un scan sur la période')
         . izr_tb_tuile('Moyenne par magasin', izr_tb_nf($c['total'] / max(1, $nb), 1), 'Scans par magasin sur la période')
@@ -557,6 +580,7 @@ function izr_tb_enseigne(string $id, array $a, array $get, string $jeton, string
     izr_tb_carte($c, $ids, [$e => 'tb2-bleu'], 'Vos magasins sur la carte', izr_tb_legende('tb2-bleu', 'Magasin scanné'));
     echo '</div>';
     izr_tb_classement($c, false, 'Classement de vos magasins');
+    izr_tb_supports($ids);
     echo '<div class="tb2-grille">';
     izr_tb_relance($c);
     izr_tb_semaine($c, $c['tous'], 'Les meilleurs jours');
@@ -605,7 +629,7 @@ function izr_tb_direction(array $get, string $jeton, string $erreurObjectif): vo
     }
 
     echo '<div class="tb2">';
-    izr_tb_tete('Tableau de bord · direction', 'Réseau partenaires', $c, izr_tb_ancres(['scans' => 'Scans du réseau', 'carte' => 'Carte de France', 'enseignes' => 'Enseignes', 'classement' => 'Classement', 'comptes' => 'Comptes', 'relance' => 'Magasins à relancer']));
+    izr_tb_tete('Tableau de bord · direction', 'Réseau partenaires', $c, izr_tb_ancres(['scans' => 'Scans du réseau', 'carte' => 'Carte de France', 'enseignes' => 'Enseignes', 'classement' => 'Classement', 'supports' => 'QR codes et affiches', 'comptes' => 'Comptes', 'relance' => 'Magasins à relancer']));
     echo '<section class="tb2-kpis" aria-label="Chiffres clés">' . izr_tb_hero('Scans des QR codes, toutes enseignes', $c)
         . izr_tb_tuile('Magasins actifs', count(array_filter($c['totaux'])) . '<small> sur ' . count($ids) . '</small>', 'Au moins un scan sur la période')
         . izr_tb_tuile('Comptes validés', $n['valide'] . '<small> sur ' . count($annuaire) . '</small>', count($ids) . ' magasins et ' . count($parEnseigne) . ' maisons mères')
@@ -626,6 +650,7 @@ function izr_tb_direction(array $get, string $jeton, string $erreurObjectif): vo
     }
     echo '</section>';
     izr_tb_classement($c, true, 'Classement des magasins');
+    izr_tb_supports($ids);
     $total = max(1, count($annuaire));
     echo '<div class="tb2-grille"><section class="tb2-carte" id="comptes" aria-label="Comptes"><div class="tb2-carte-tete"><h2>État des ' . count($annuaire) . ' comptes</h2><a href="espace-pro.html?vue=comptes">Ouvrir la console</a></div><div class="tb2-lignes">';
     foreach ([['Validés', $n['valide'], 'tb2-clair'], ['En attente de validation', $n['attente'], 'tb2-bleu'], ['Sans mot de passe', $n['sans'], 'tb2-fonce'], ['Suspendus', $n['suspendu'], 'tb2-gris']] as [$nom, $v, $classe]) {

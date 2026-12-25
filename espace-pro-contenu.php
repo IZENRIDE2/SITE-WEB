@@ -77,7 +77,7 @@ if ($izrEstVendeur) {
 <script defer src="assets/js/tableaux-de-bord.js?v=20261220a"></script>
 <?php endif; ?>
 <?php if ($izrVue === 'stats' || $izrVue === 'accueil') : ?>
-<link rel="stylesheet" href="assets/css/tableau-de-bord-2.css?v=20261221a">
+<link rel="stylesheet" href="assets/css/tableau-de-bord-2.css?v=20261225a">
 <script defer src="assets/js/tableau-de-bord-2.js?v=20261221a"></script>
 <?php endif; ?>
 </head>
