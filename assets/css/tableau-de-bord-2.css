@@ -42,6 +42,7 @@
 .tb2-statut::before,.tb2-etat::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--tb-gris);display:inline-block}
 .tb2-etat::before{margin-right:8px}
 .tb2-actif::before{background:var(--glow)}
+.tb2-alerte{color:#FF8A8A}.tb2-alerte::before{background:#E5484D}
 .tb2-val{font-size:32px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
 .tb2-val small{font-size:16px;font-weight:500;color:var(--tb-doux)}
 .tb2-val-texte{font-size:22px;line-height:1.2}

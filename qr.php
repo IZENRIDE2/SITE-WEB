@@ -39,7 +39,7 @@ if ($etat !== 'valide') {
     $prechargement = stripos(($_SERVER['HTTP_SEC_PURPOSE'] ?? '') . ($_SERVER['HTTP_PURPOSE'] ?? '') . ($_SERVER['HTTP_X_MOZ'] ?? ''), 'pre') !== false;
     $robot = $agent === '' || preg_match('/bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|curl|wget|python|monitor|headless/i', $agent) === 1;
     if (($_SERVER['REQUEST_METHOD'] ?? '') === 'GET' && !$prechargement && !$robot) {
-        izr_scan_noter($id);
+        izr_scan_noter($id, preg_match('/iPhone|iPad|iPod/i', $agent) === 1 ? 'ios' : (stripos($agent, 'Android') !== false ? 'android' : 'autre'));
     }
 }
 ?>

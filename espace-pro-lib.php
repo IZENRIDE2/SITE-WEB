@@ -277,35 +277,8 @@ function izr_fichier_scans(): string
     return dirname(__DIR__) . '/espace-pro-scans.json';
 }
 
-/** Compte un scan pour ce magasin, au jour courant (heure française). Format : {"2027-01-01": {"maxxess-nice": 3}}. */
-function izr_scan_noter(string $id): void
-{
-    $fichier = izr_fichier_scans();
-    $verrou = @fopen($fichier . '.verrou', 'c');
-    if ($verrou === false || !flock($verrou, LOCK_EX)) {
-        return;
-    }
-    try {
-        $brut = @file_get_contents($fichier);
-        $scans = is_string($brut) ? json_decode($brut, true) : null;
-        if (!is_array($scans)) {
-            if (is_string($brut) && $brut !== '') {
-                return; // fichier illisible : on ne l'écrase pas
-            }
-            $scans = [];
-        }
-        $jour = (new DateTimeImmutable('now', new DateTimeZone(IZR_FUSEAU_DAFFICHAGE)))->format('Y-m-d');
-        $scans[$jour][$id] = (int) ($scans[$jour][$id] ?? 0) + 1;
-        $json = json_encode($scans);
-        if ($json !== false && @file_put_contents($fichier . '.tmp', $json) !== false) {
-            @chmod($fichier . '.tmp', 0600);
-            @rename($fichier . '.tmp', $fichier);
-        }
-    } finally {
-        flock($verrou, LOCK_UN);
-        fclose($verrou);
-    }
-}
+// L'enregistrement des scans (journal, compteur, sauvegardes, alertes) vit dans espace-pro-donnees.php.
+require_once __DIR__ . '/espace-pro-donnees.php';
 
 /** Les magasins dont ce compte peut voir les chiffres : le sien, ou ceux de son enseigne pour une maison mère. */
 function izr_magasins_du_compte(string $id): array
