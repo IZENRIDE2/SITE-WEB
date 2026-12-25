@@ -383,7 +383,7 @@ function izr_tb_carte(array $c, array $ids, array $classes, string $titre, strin
 /** Adresse d'un support imprimable du magasin : affiche.pdf, qr.pdf ou qr.png (QR code habillé du logo). */
 function izr_tb_support(string $id, string $fichier): string
 {
-    return 'assets/partenaires/2027/' . izr_h($id) . '-' . $fichier . '?v=20261225';
+    return 'assets/partenaires/2027/' . izr_h($id) . '-' . $fichier . '?v=20261225b';
 }
 
 /** Les supports imprimables de ces magasins, repliés : une ligne par magasin. */
