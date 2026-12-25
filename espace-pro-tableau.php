@@ -13,7 +13,7 @@ if (!defined('IZR_PRO')) { http_response_code(404); exit; }
 const IZR_TB_PERIODES = [7 => '7 jours', 28 => '4 semaines', 84 => '12 semaines', 0 => 'Depuis le début'];
 const IZR_TB_MOIS = ['', 'janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const IZR_TB_JOURS = ['', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
-const IZR_TB_QR = ['2027-01-01', '2027-12-31']; // validité des QR codes 2027, cf. qr.php
+const IZR_TB_QR = ['2027-01-01', '2028-01-01']; // validité des QR codes 2027, cf. qr.php
 
 function izr_tb_periode(array $get): int
 {
@@ -459,12 +459,12 @@ function izr_tb_etat_qr(DateTimeImmutable $auj): array
     $debut = new DateTimeImmutable(IZR_TB_QR[0], $fuseau);
     $fin = new DateTimeImmutable(IZR_TB_QR[1], $fuseau);
     if ($auj < $debut) {
-        return ['Actif le 1er janvier 2027', 'Dans ' . $auj->diff($debut)->days . ' jours. Valable jusqu\'au 31 décembre 2027.', false];
+        return ['Actif le 1er janvier 2027', 'Dans ' . $auj->diff($debut)->days . ' jours. Valable jusqu\'au 1er janvier 2028 inclus.', false];
     }
     if ($auj > $fin) {
-        return ['Expiré', 'Ce QR code n\'était valable que jusqu\'au 31 décembre 2027.', false];
+        return ['Expiré', 'Ce QR code n\'était valable que jusqu\'au 1er janvier 2028.', false];
     }
-    return ['Actif', 'Valable jusqu\'au 31 décembre 2027, encore ' . $auj->diff($fin)->days . ' jours.', true];
+    return ['Actif', 'Valable jusqu\'au 1er janvier 2028 inclus, encore ' . $auj->diff($fin)->days . ' jours.', true];
 }
 
 /* ───────────────────────────── Les quatre tableaux de bord ───────────────────────────── */
@@ -664,7 +664,7 @@ function izr_tb_direction(array $get, string $jeton, string $erreurObjectif): vo
     izr_tb_objectif_bloc($ids, 'direction', $jeton, $erreurObjectif);
     [$etat, $detail] = izr_tb_etat_qr($c['aujourdhui']);
     echo '<section class="tb2-carte" aria-label="Suivi"><h2>Suivi automatique</h2><div class="tb2-liste"><div><span class="tb2-pale">Prochain rapport aux partenaires</span><span>' . izr_tb_prochain_rapport($c['aujourdhui']) . '</span></div>'
-        . '<div><span class="tb2-pale">QR codes 2027</span><span>' . $etat . '</span></div><div><span class="tb2-pale">Validité</span><span>du 1er janvier au 31 décembre 2027</span></div></div><p class="tb2-note">' . $detail . '</p></section>';
+        . '<div><span class="tb2-pale">QR codes 2027</span><span>' . $etat . '</span></div><div><span class="tb2-pale">Validité</span><span>du 1er janvier 2027 au 1er janvier 2028</span></div></div><p class="tb2-note">' . $detail . '</p></section>';
     izr_tb_avenir('Bientôt : inscriptions et chiffre d\'affaires', 'Les inscriptions, les pass vendus et le chiffre d\'affaires TTC et HT par magasin s\'afficheront ici dès que les ventes de l\'application seront reliées au site. Aujourd\'hui, seuls les scans sont comptés.');
     echo '</div></div>';
 }
