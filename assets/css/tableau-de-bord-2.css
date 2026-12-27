@@ -131,6 +131,31 @@
 .tb2-etapes li{display:flex;gap:14px;align-items:flex-start}
 .tb2-etapes li>span{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--deck);border:1px solid #3A4050;color:var(--tb-doux)}
 .tb2-etapes li.tb2-fait>span{background:var(--tb-action);border-color:var(--tb-action);color:#fff}
+/* « À faire » : ce qui demande un geste passe avant les chiffres. */
+.tb2-afaire{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.tb2-afaire-carte{display:flex;flex-direction:column;gap:6px;padding:16px 18px;background:var(--deck);border:1px solid var(--line);border-radius:16px;color:var(--ink);text-decoration:none}
+.tb2 a.tb2-afaire-carte{color:var(--ink)}
+a.tb2-afaire-carte:hover,a.tb2-afaire-carte:focus-visible{border-color:var(--signal)}
+.tb2-afaire-carte b{font-size:17px;font-weight:600;line-height:1.25;color:var(--ink)}
+.tb2-afaire-lab{font-family:var(--display);font-weight:600;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--glow)}
+.tb2-afaire-texte{font-size:14px;color:var(--tb-pale)}
+.tb2-agir{background:#17130A;border-color:#4A3F22}
+.tb2-agir .tb2-afaire-lab{color:#FAC775}
+/* La barre de la période en cours : hachurée, pour ne pas être lue comme une chute. */
+.tb2-encours .tb2-seg{background-image:repeating-linear-gradient(135deg,rgba(0,0,0,.42) 0 4px,transparent 4px 8px)}
+/* Recherche et filtres du classement (affichés par le script). */
+.tb2-filtres{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:flex-end;margin:0 0 12px}
+.tb2-filtres label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--tb-doux)}
+.tb2-filtres input,.tb2-filtres select{min-height:44px;min-width:180px;padding:0 12px;border:1px solid #2A2E38;border-radius:10px;background:var(--asphalt);color:var(--ink);font:inherit;font-size:16px}
+.tb2-filtres input:focus,.tb2-filtres select:focus{border-color:var(--signal);outline:2px solid var(--glow);outline-offset:2px}
+.tb2-filtres .tb2-note{margin:0 0 12px}
+.tb2-filtre .tb2-suite{display:table-row}
+.tb2-t tr[hidden]{display:none}
+.tb2-etiquette{display:inline-block;padding:3px 10px;border-radius:8px;font-size:13px;font-weight:600;white-space:nowrap}
+.tb2-e-valide{background:#0F2A22;color:#5DCAA5}
+.tb2-e-attente{background:#2A2212;color:#FAC775}
+.tb2-e-sans{background:#1A1D24;color:var(--tb-pale)}
+.tb2-e-suspendu{background:#2E1414;color:#FF8A8A}
 @media (max-width:1100px){
   .tb2{grid-template-columns:minmax(0,1fr)}
   .tb2>*,.tb2>.tb2-ancres{grid-column:1;grid-row:auto}
