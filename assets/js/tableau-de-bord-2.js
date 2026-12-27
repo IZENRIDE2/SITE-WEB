@@ -28,4 +28,38 @@
     poser(true);
     bouton.addEventListener('click', function () { poser(!carte.classList.contains('tb2-replie')); });
   });
+  /* Recherche et filtres du classement. Dès qu'un filtre est posé, toutes les lignes comptent, pas seulement les 10 premières. */
+  function simple(t) { return (t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+  document.querySelectorAll('[data-tb2-filtres]').forEach(function (zone) {
+    var carte = zone.closest('.tb2-carte');
+    if (!carte) return;
+    var lignes = carte.querySelectorAll('tbody tr');
+    var cherche = zone.querySelector('[data-tb2-cherche]');
+    var enseigne = zone.querySelector('[data-tb2-enseigne]');
+    var compte = zone.querySelector('[data-tb2-compte]');
+    var nombre = zone.querySelector('[data-tb2-nombre]');
+    var bascule = carte.querySelector('[data-tb2-bascule]');
+    function appliquer() {
+      var q = simple(cherche && cherche.value).trim();
+      var e = enseigne ? enseigne.value : '';
+      var c = compte ? compte.value : '';
+      var actif = q !== '' || e !== '' || c !== '';
+      var vus = 0;
+      lignes.forEach(function (ligne) {
+        var nom = ligne.querySelector('th');
+        var garde = (!q || simple(nom && nom.textContent).indexOf(q) !== -1)
+          && (!e || ligne.getAttribute('data-enseigne') === e)
+          && (!c || ligne.getAttribute('data-compte') === c);
+        ligne.hidden = !garde;
+        if (garde) vus++;
+      });
+      carte.classList.toggle('tb2-filtre', actif);
+      if (bascule) bascule.hidden = actif;
+      if (nombre) nombre.textContent = actif ? vus + (vus > 1 ? ' magasins trouvés' : ' magasin trouvé') + ' sur ' + lignes.length : '';
+    }
+    zone.hidden = false;
+    [cherche, enseigne, compte].forEach(function (champ) {
+      if (champ) { champ.addEventListener('input', appliquer); champ.addEventListener('change', appliquer); }
+    });
+  });
 })();

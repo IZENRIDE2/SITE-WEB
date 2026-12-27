@@ -139,7 +139,7 @@ function izr_tb_barres(array $c, array $series): array
         if ($pas === 7 && $nb > 13 && $b % (int) ceil($nb / 12) !== 0) {
             $etq = '';
         }
-        $barres[] = ['nom' => $pas === 7 ? 'semaine du ' . izr_tb_jour($c['jours'][$de]) : izr_tb_jour($c['jours'][$de], true), 'axe' => $etq, 'v' => $valeurs];
+        $barres[] = ['nom' => $pas === 7 ? 'semaine du ' . izr_tb_jour($c['jours'][$de]) : izr_tb_jour($c['jours'][$de], true), 'axe' => $etq, 'v' => $valeurs, 'encours' => $b === $nb - 1];
     }
     return $barres;
 }
@@ -230,6 +230,37 @@ function izr_tb_tete(string $kicker, string $titre, array $c, string $ancres): v
     echo $ancres;
 }
 
+/** Les magasins de la période restés sans scan depuis 14 jours : [id => jour du dernier scan, ou ''] du plus ancien au plus récent. */
+function izr_tb_dormants(array $c): array
+{
+    $limite = $c['aujourdhui']->modify('-13 days')->format('Y-m-d');
+    $dormants = [];
+    foreach (array_keys($c['totaux']) as $id) {
+        $der = $c['dernier'][$id] ?? '';
+        if ($der < $limite) {
+            $dormants[$id] = $der;
+        }
+    }
+    asort($dormants);
+    return $dormants;
+}
+
+/**
+ * En haut de chaque tableau de bord : ce qui demande un geste, avant les chiffres. Trois cartes au plus.
+ * Chaque carte : [agir (bool), étiquette, titre, texte, lien ou ''] ; textes déjà échappés par l'appelant.
+ */
+function izr_tb_a_faire(array $cartes): void
+{
+    echo '<section class="tb2-afaire" aria-label="À faire">';
+    foreach ($cartes as [$agir, $etiquette, $titre, $texte, $lien]) {
+        $corps = '<span class="tb2-afaire-lab">' . $etiquette . '</span><b>' . $titre . '</b><span class="tb2-afaire-texte">' . $texte . '</span>';
+        echo $lien !== ''
+            ? '<a class="tb2-afaire-carte' . ($agir ? ' tb2-agir' : '') . '" href="' . $lien . '">' . $corps . '</a>'
+            : '<div class="tb2-afaire-carte' . ($agir ? ' tb2-agir' : '') . '">' . $corps . '</div>';
+    }
+    echo '</section>';
+}
+
 function izr_tb_ancres(array $liens): string
 {
     $h = '<nav class="tb2-ancres" aria-label="Rubriques du tableau de bord">';
@@ -273,7 +304,7 @@ function izr_tb_graphique(array $c, array $barres, array $couleurs, ?array $repe
         } elseif ($reperes !== null) {
             $detail = 'moyenne de l\'enseigne ' . izr_tb_nf($reperes[$i], 1);
         }
-        return [izr_tb_nf(array_sum($b['v'])), $b['nom'], $detail];
+        return [izr_tb_nf(array_sum($b['v'])), $b['nom'] . (!empty($b['encours']) ? ' (en cours)' : ''), $detail];
     };
     [$v0, $n0, $d0] = $lecture($choisie);
     echo '<section class="tb2-carte tb2-graph" id="scans" aria-label="Scans dans le temps"><div class="tb2-carte-tete"><h2>' . ($c['n'] > 28 ? 'Scans par semaine' : 'Scans par jour') . '</h2><div class="tb2-legende">' . $legende . '</div></div>'
@@ -281,7 +312,7 @@ function izr_tb_graphique(array $c, array $barres, array $couleurs, ?array $repe
         . '<div class="tb2-barres' . (count($barres) > 14 ? ' tb2-serre' : '') . '">';
     foreach ($barres as $i => $b) {
         [$v, $nom, $detail] = $lecture($i);
-        echo '<button type="button" class="tb2-barre"' . ($i === $choisie ? ' aria-pressed="true"' : ' aria-pressed="false"') . ' aria-label="' . izr_h($nom . ' : ' . $v . ' scans') . '" title="' . izr_h($nom . ' : ' . $v . ' scans') . '"'
+        echo '<button type="button" class="tb2-barre' . (!empty($b['encours']) ? ' tb2-encours' : '') . '"' . ($i === $choisie ? ' aria-pressed="true"' : ' aria-pressed="false"') . ' aria-label="' . izr_h($nom . ' : ' . $v . ' scans') . '" title="' . izr_h($nom . ' : ' . $v . ' scans') . '"'
             . ' data-valeur="' . izr_h($v) . '" data-nom="' . izr_h($nom) . '" data-detail="' . izr_h($detail) . '"><span class="tb2-pile">';
         foreach (array_reverse($b['v'], true) as $nomSerie => $val) {
             echo '<span class="tb2-seg ' . $couleurs[$nomSerie] . '" style="height:' . round($val / $max * 96, 2) . '%"></span>';
@@ -296,7 +327,7 @@ function izr_tb_graphique(array $c, array $barres, array $couleurs, ?array $repe
     foreach ($barres as $b) {
         echo '<span>' . izr_h($b['axe']) . '</span>';
     }
-    echo '</div><p class="tb2-note">' . ($c['total'] === 0 ? 'Aucun scan enregistré sur cette période.' : 'Cliquez sur une barre pour lire sa valeur.') . '</p></section>';
+    echo '</div><p class="tb2-note">' . ($c['total'] === 0 ? 'Aucun scan enregistré sur cette période.' : 'Cliquez sur une barre pour lire sa valeur. La dernière, hachurée, est ' . ($c['n'] > 28 ? 'la semaine' : 'la journée') . ' en cours : elle n\'est pas terminée.') . '</p></section>';
 }
 
 function izr_tb_legende(string $classe, string $nom): string
@@ -400,23 +431,54 @@ function izr_tb_supports(array $ids): void
     echo '</tbody></table></div></details></section>';
 }
 
+/** L'état d'un compte, en un mot, pour la direction et la maison mère. */
+function izr_tb_etat_compte(array $cpt): array
+{
+    if (empty($cpt['empreinte'])) {
+        return ['Sans mot de passe', 'tb2-e-sans'];
+    }
+    if (empty($cpt['actif'])) {
+        return ['Suspendu', 'tb2-e-suspendu'];
+    }
+    return !empty($cpt['valide']) ? ['Validé', 'tb2-e-valide'] : ['En attente', 'tb2-e-attente'];
+}
+
 function izr_tb_classement(array $c, bool $avecEnseigne, string $titre): void
 {
     $annuaire = izr_annuaire();
+    $comptes = izr_comptes_lire();
+    $enseignes = [];
+    foreach (array_keys($c['totaux']) as $id) {
+        $enseignes[$annuaire[$id]['enseigne']] = true;
+    }
     $tri = $c['totaux'];
     arsort($tri);
     $max = max(1, (int) reset($tri));
     $nb = count($tri);
     echo '<section class="tb2-carte" id="classement" aria-label="Classement"><div class="tb2-carte-tete"><h2>' . $titre . '</h2>'
-        . ($nb > 10 ? '<button type="button" class="tb2-btn" data-tb2-bascule data-tout="Afficher les ' . $nb . ' magasins" data-moins="Afficher les 10 premiers" hidden></button>' : '') . '</div>'
-        . '<div class="tb2-defile"><table class="tb2-t"><thead><tr><th scope="col">Rang</th><th scope="col" class="tb2-g">Magasin</th><th scope="col"' . ($avecEnseigne ? ' class="tb2-g">Enseigne' : '>Dép.') . '</th>'
+        . ($nb > 10 ? '<button type="button" class="tb2-btn" data-tb2-bascule data-tout="Afficher les ' . $nb . ' magasins" data-moins="Afficher les 10 premiers" hidden></button>' : '') . '</div>';
+    if ($nb > 10) { // sans script, ces champs restent cachés et le tableau complet
+        echo '<div class="tb2-filtres" data-tb2-filtres hidden><label>Chercher un magasin<input type="search" data-tb2-cherche placeholder="Ville ou nom" autocomplete="off"></label>';
+        if ($avecEnseigne && count($enseignes) > 1) {
+            echo '<label>Enseigne<select data-tb2-enseigne><option value="">Toutes</option>';
+            foreach (array_keys($enseignes) as $e) {
+                echo '<option value="' . izr_h($e) . '">' . izr_h($e) . '</option>';
+            }
+            echo '</select></label>';
+        }
+        echo '<label>Compte<select data-tb2-compte><option value="">Tous</option><option>Validé</option><option>En attente</option><option>Sans mot de passe</option><option>Suspendu</option></select></label>'
+            . '<p class="tb2-note" data-tb2-nombre aria-live="polite"></p></div>';
+    }
+    echo '<div class="tb2-defile"><table class="tb2-t"><thead><tr><th scope="col">Rang</th><th scope="col" class="tb2-g">Magasin</th><th scope="col"' . ($avecEnseigne ? ' class="tb2-g">Enseigne' : '>Dép.') . '</th><th scope="col" class="tb2-g">Compte</th>'
         . '<th scope="col">Scans</th><th scope="col">Période préc.</th><th scope="col">Évolution</th><th scope="col" class="tb2-g">Part du premier</th></tr></thead><tbody>';
     $rang = 0;
     foreach ($tri as $id => $v) {
         $rang++;
         $avant = $c['avants'][$id];
-        echo '<tr' . ($rang > 10 ? ' class="tb2-suite"' : '') . '><td class="tb2-pale">' . $rang . '</td><th scope="row" class="tb2-g">' . izr_h($annuaire[$id]['nom']) . '</th>'
+        [$etatCompte, $classeCompte] = izr_tb_etat_compte($comptes[$id] ?? []);
+        echo '<tr' . ($rang > 10 ? ' class="tb2-suite"' : '') . ' data-enseigne="' . izr_h($annuaire[$id]['enseigne']) . '" data-compte="' . $etatCompte . '"><td class="tb2-pale">' . $rang . '</td><th scope="row" class="tb2-g">' . izr_h($annuaire[$id]['nom']) . '</th>'
             . '<td class="tb2-pale' . ($avecEnseigne ? ' tb2-g">' . izr_h($annuaire[$id]['enseigne']) : '">' . izr_h($annuaire[$id]['dept'])) . '</td>'
+            . '<td class="tb2-g"><span class="tb2-etiquette ' . $classeCompte . '">' . $etatCompte . '</span></td>'
             . '<td><b>' . izr_tb_nf($v) . '</b></td><td class="tb2-pale">' . ($avant === null ? '—' : izr_tb_nf($avant)) . '</td><td class="tb2-evo">' . (izr_tb_evolution($v, $avant) ?: '—') . '</td>'
             . '<td class="tb2-g"><span class="tb2-piste" aria-hidden="true"><span class="tb2-bleu" style="width:' . round($v / $max * 100) . '%"></span></span></td></tr>';
     }
@@ -426,15 +488,7 @@ function izr_tb_classement(array $c, bool $avecEnseigne, string $titre): void
 function izr_tb_relance(array $c): void
 {
     $annuaire = izr_annuaire();
-    $limite = $c['aujourdhui']->modify('-13 days')->format('Y-m-d');
-    $dormants = [];
-    foreach (array_keys($c['totaux']) as $id) {
-        $der = $c['dernier'][$id] ?? '';
-        if ($der < $limite) {
-            $dormants[$id] = $der;
-        }
-    }
-    asort($dormants);
+    $dormants = izr_tb_dormants($c);
     if (!$c['dernier']) { // aucun scan nulle part : rien à relancer, les QR codes n'ont pas encore servi
         echo '<section class="tb2-carte" id="relance" aria-label="Magasins à relancer"><h2>Magasins à relancer</h2><p class="tb2-texte">Aucun scan n\'est encore enregistré. Les magasins restés sans scan pendant 14 jours apparaîtront ici.</p></section>';
         return;
@@ -519,6 +573,12 @@ function izr_tb_magasin(string $id, array $a, array $get, string $jeton, string 
 
     echo '<div class="tb2">';
     izr_tb_tete('Tableau de bord · magasin', $a['nom'], $c, izr_tb_ancres(['scans' => 'Scans du QR code', 'objectif' => 'Objectif du mois', 'qr' => 'QR code et affiche', 'comparaison' => 'Comparaison', 'journal' => 'Journal']));
+    [$etatQr, $detailQr, $qrActif] = izr_tb_etat_qr($c['aujourdhui']);
+    izr_tb_a_faire([
+        [!$qrActif, 'À imprimer', 'Votre affiche et votre QR code', 'Placez l\'affiche A4 près de la caisse et à l\'atelier. Télécharger l\'affiche →', izr_tb_support($id, 'affiche.pdf')],
+        [false, 'QR code 2027', izr_h($etatQr), izr_h($detailQr), '#qr'],
+        [false, 'Chaque lundi, 9 h', 'Votre rapport par e-mail', 'Prochain envoi : ' . izr_tb_prochain_rapport($c['aujourdhui']) . '.', ''],
+    ]);
     echo '<section class="tb2-kpis" aria-label="Chiffres clés">' . izr_tb_hero('Scans du QR code', $moi)
         . izr_tb_tuile('Moyenne par jour', izr_tb_nf($moi['total'] / $c['n'], 1), $actifs . ' jour' . ($actifs > 1 ? 's' : '') . ' avec au moins un scan sur ' . $c['n'])
         . izr_tb_tuile('Meilleure journée', $serie[$meilleur] > 0 ? izr_tb_nf($serie[$meilleur]) . ' scans' : '—', $serie[$meilleur] > 0 ? izr_tb_jour($c['jours'][$meilleur], true) : 'Pas encore de scan sur la période')
@@ -589,6 +649,15 @@ function izr_tb_enseigne(string $id, array $a, array $get, string $jeton, string
 
     echo '<div class="tb2">';
     izr_tb_tete('Tableau de bord · maison mère', $e, $c, izr_tb_ancres(['scans' => 'Scans du réseau', 'carte' => 'Carte des magasins', 'classement' => 'Classement', 'supports' => 'QR codes et affiches', 'relance' => 'Magasins à relancer', 'objectif' => 'Objectif du mois']));
+    $dormants = $c['dernier'] ? count(izr_tb_dormants($c)) : 0;
+    [$etatQr, $detailQr] = izr_tb_etat_qr($c['aujourdhui']);
+    izr_tb_a_faire([
+        $dormants > 0
+            ? [true, 'À faire', $dormants . ' magasin' . ($dormants > 1 ? 's' : '') . ' à relancer', 'Aucun scan depuis 14 jours ou plus. Voir lesquels →', '#relance']
+            : [false, 'Réseau', $c['dernier'] ? 'Tous vos magasins sont actifs' : 'Pas encore de scan', $c['dernier'] ? 'Chacun a été scanné ces 14 derniers jours.' : 'Les magasins sans scan pendant 14 jours apparaîtront ici.', '#relance'],
+        [false, 'Supports prêts', $nb . ' affiches et QR codes à imprimer', 'Une affiche A4 et un QR code par magasin. ' . izr_h($etatQr) . '. Ouvrir la liste →', '#supports'],
+        [false, 'Chaque lundi, 9 h', 'Votre rapport complet par e-mail', 'Prochain envoi : ' . izr_tb_prochain_rapport($c['aujourdhui']) . '.', ''],
+    ]);
     echo '<section class="tb2-kpis" aria-label="Chiffres clés">' . izr_tb_hero('Scans des QR codes du réseau', $c)
         . izr_tb_tuile('Magasins actifs', $actifs . '<small> sur ' . $nb . '</small>', 'Au moins un scan sur la période')
         . izr_tb_tuile('Moyenne par magasin', izr_tb_nf($c['total'] / max(1, $nb), 1), 'Scans par magasin sur la période')
@@ -648,10 +717,21 @@ function izr_tb_direction(array $get, string $jeton, string $erreurObjectif): vo
 
     echo '<div class="tb2">';
     izr_tb_tete('Tableau de bord · direction', 'Réseau partenaires', $c, izr_tb_ancres(['scans' => 'Scans du réseau', 'carte' => 'Carte de France', 'enseignes' => 'Enseignes', 'classement' => 'Classement', 'supports' => 'QR codes et affiches', 'comptes' => 'Comptes', 'relance' => 'Magasins à relancer', 'sante' => 'Santé des données']));
+    [$etatQr, $detailQr] = izr_tb_etat_qr($c['aujourdhui']);
+    $aValider = $n['sans'] + $n['attente'];
+    izr_tb_a_faire([
+        $n['sans'] > 0
+            ? [true, 'À faire', $n['sans'] . ' compte' . ($n['sans'] > 1 ? 's' : '') . ' sans mot de passe', 'Ces partenaires ne peuvent pas encore se connecter. Ouvrir la console des comptes →', 'espace-pro.html?vue=comptes']
+            : ($n['attente'] > 0
+                ? [true, 'À faire', $n['attente'] . ' compte' . ($n['attente'] > 1 ? 's' : '') . ' en attente de validation', 'Le mot de passe est créé, le partenaire ne s\'est pas encore connecté. Ouvrir la console →', 'espace-pro.html?vue=comptes']
+                : [false, 'Comptes', 'Tous les comptes sont validés', $n['valide'] . ' partenaires peuvent se connecter.', 'espace-pro.html?vue=comptes']),
+        [false, 'QR codes 2027', izr_h($etatQr), izr_h($detailQr) . ' ' . count($ids) . ' magasins, un QR code chacun.', '#supports'],
+        [$n['valide'] === 0, 'Rapport du ' . izr_tb_prochain_rapport($c['aujourdhui']), $n['valide'] . ' destinataire' . ($n['valide'] > 1 ? 's' : ''), 'Le rapport ne part qu\'aux comptes validés.' . ($aValider > 0 ? ' ' . $aValider . ' compte' . ($aValider > 1 ? 's restent' : ' reste') . ' à valider.' : ''), ''],
+    ]);
     echo '<section class="tb2-kpis" aria-label="Chiffres clés">' . izr_tb_hero('Scans des QR codes, toutes enseignes', $c)
         . izr_tb_tuile('Magasins actifs', count(array_filter($c['totaux'])) . '<small> sur ' . count($ids) . '</small>', 'Au moins un scan sur la période')
         . izr_tb_tuile('Comptes validés', $n['valide'] . '<small> sur ' . count($annuaire) . '</small>', count($ids) . ' magasins et ' . count($parEnseigne) . ' maisons mères')
-        . izr_tb_tuile('Magasin en tête', $c['total'] > 0 ? izr_h($annuaire[$tete]['nom']) : '—', $c['total'] > 0 ? izr_tb_nf($tri[$tete]) . ' scans sur la période' : 'Pas encore de scan sur la période', 'tb2-val-texte') . '</section>';
+        . izr_tb_tuile('Scans par magasin', izr_tb_nf($c['total'] / max(1, count($ids)), 1), $c['total'] > 0 ? 'En tête : ' . izr_h($annuaire[$tete]['nom']) . ', ' . izr_tb_nf($tri[$tete]) . ' scans' : 'Pas encore de scan sur la période') . '</section>';
     echo '<div class="tb2-rang tb2-rang-32">';
     izr_tb_graphique($c, izr_tb_barres($c, $series), $classes, null, $legende);
     izr_tb_carte($c, $ids, $classes, 'Les ' . count($ids) . ' magasins', $legende);
