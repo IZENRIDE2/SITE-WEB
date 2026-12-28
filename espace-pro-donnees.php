@@ -195,10 +195,57 @@ function izr_entretien_quotidien(?DateTimeImmutable $maintenant = null): void
         fflush($f);
         izr_scans_rapprocher();
         izr_sauvegarder($jour);
+        izr_echeance_qr($maintenant);
     } finally {
         flock($f, LOCK_UN);
         fclose($f);
     }
+}
+
+/**
+ * Relance avant la fin de validité des QR codes 2027 (dernier jour : 1er janvier 2028, cf. qr.php).
+ * Trois e-mails à la direction : le 15 décembre 2027, le 25 décembre 2027 et le 1er janvier 2028. Chacun ne part
+ * qu'une fois ; si l'entretien n'a pas tourné le jour dit, il part au passage suivant, jusqu'au 8 janvier 2028.
+ */
+const IZR_QR_RELANCES = ['2027-12-15', '2027-12-25', '2028-01-01'];
+const IZR_QR_DERNIER_JOUR = '2028-01-01';
+
+function izr_echeance_qr(DateTimeImmutable $maintenant): void
+{
+    $jour = $maintenant->format('Y-m-d');
+    if ($jour < IZR_QR_RELANCES[0] || $jour > '2028-01-08') {
+        return;
+    }
+    $fichier = dirname(__DIR__) . '/espace-pro-alertes.json';
+    $etat = json_decode((string) @file_get_contents($fichier), true);
+    $etat = is_array($etat) ? $etat : [];
+    $due = null;
+    foreach (IZR_QR_RELANCES as $palier) {
+        if ($palier <= $jour) {
+            $due = $palier;
+        }
+    }
+    if ($due === null || isset($etat['qr-echeance-' . $due])) {
+        return;
+    }
+    foreach (IZR_QR_RELANCES as $palier) { // les paliers dépassés sont soldés : un seul e-mail, le plus récent
+        if ($palier <= $due) {
+            $etat['qr-echeance-' . $palier] = $etat['qr-echeance-' . $palier] ?? time();
+        }
+    }
+    if (@file_put_contents($fichier, json_encode($etat), LOCK_EX) === false) {
+        izr_alerte('qr-echeance', 'La relance de fin de validité des QR codes n\'a pas pu être notée : elle n\'est pas envoyée, pour ne pas partir en boucle.');
+        return;
+    }
+    $fin = new DateTimeImmutable(IZR_QR_DERNIER_JOUR, new DateTimeZone(IZR_FUSEAU_DAFFICHAGE));
+    $reste = (int) $maintenant->setTime(0, 0)->diff($fin)->format('%r%a');
+    $quand = $reste > 0 ? 'dans ' . $reste . ' jour' . ($reste > 1 ? 's' : '') : ($reste === 0 ? 'ce soir à minuit' : 'depuis ' . -$reste . ' jour' . ($reste < -1 ? 's' : ''));
+    izr_courriel(IZR_ALERTE_A, 'QR codes des magasins : fin de validité ' . $quand,
+        "Bonjour,\n\nLes QR codes 2027 des magasins partenaires cessent de fonctionner " . $quand . " (dernier jour : 1er janvier 2028).\n\n"
+        . "Le contrat des enseignes est d'un an avec tacite reconduction. Si le partenariat continue, il faut prolonger la validité avant cette date : "
+        . "les QR codes déjà imprimés restent les mêmes, seule la date de fin change sur le site (fichiers qr.php et espace-pro-tableau.php).\n\n"
+        . "Sans prolongation, un client qui scanne verra « ce QR code n'est plus valable ».\n\n"
+        . "Relances prévues : 15 décembre 2027, 25 décembre 2027, 1er janvier 2028.\n");
 }
 
 /** Copie les fichiers de données dans le dossier de sauvegardes du jour, vérifie chaque copie, purge les anciennes. */
