@@ -196,6 +196,10 @@ function izr_entretien_quotidien(?DateTimeImmutable $maintenant = null): void
         izr_scans_rapprocher();
         izr_sauvegarder($jour);
         izr_echeance_qr($maintenant);
+        $poids = (int) @filesize(dirname(__DIR__) . '/espace-pro-ventes-journal.csv');
+        if ($poids > 8 * 1024 * 1024) {
+            izr_alerte('ventes-volume', 'Le journal des ventes pèse ' . round($poids / 1048576, 1) . ' Mo. Les tableaux de bord le relisent en entier : il est temps de passer les ventes en base de données avant que les pages ne ralentissent.');
+        }
     } finally {
         flock($f, LOCK_UN);
         fclose($f);
