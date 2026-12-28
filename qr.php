@@ -12,6 +12,20 @@ const IZR_FUSEAU_QR = 'Europe/Paris'; // la validité s'entend à l'heure franç
 // Les QR codes 2027 valent du 1er janvier 2027 au 1er janvier 2028 inclus : ils expirent le 2 janvier 2028 à 0 h.
 const IZR_QR_CAMPAGNES = ['2027' => ['2027-01-01', '2028-01-02']];
 
+/*
+ * Les forfaits Premium proposés après un scan (prix du contrat avec le groupe Maxxess · Moto Axxe).
+ * 'lien' est le lien de paiement Stripe du compte IZENRIDE. TANT QU'UN LIEN EST VIDE, LES FORFAITS NE S'AFFICHENT PAS :
+ * la page reste celle d'aujourd'hui. Ne remplir les liens que lorsque (1) le compte Stripe encaisse, (2) le Premium
+ * est bien accordé au compte du client après paiement, (3) les CGV couvrent ces forfaits.
+ * Le magasin est transmis à Stripe par client_reference_id : chaque vente porte l'identifiant du QR code scanné.
+ */
+const IZR_QR_FORFAITS = [
+    'mensuel' => ['nom' => 'Mensuel', 'prix' => '6,99 €', 'periode' => 'par mois', 'lien' => '',
+        'detail' => '7 jours d\'essai gratuits, puis 6,99 € TTC par mois. Reconduit chaque mois, résiliable à tout moment.'],
+    'annuel' => ['nom' => 'Annuel', 'prix' => '59,99 €', 'periode' => 'par an', 'lien' => '',
+        'detail' => 'Prix partenaire, au lieu de 79,99 €. 59,99 € TTC par an, reconduit chaque année, résiliable à tout moment.'],
+];
+
 header('Cache-Control: no-store');
 header('X-Robots-Tag: noindex, nofollow');
 
@@ -31,6 +45,7 @@ $fin = new DateTimeImmutable(IZR_QR_CAMPAGNES[$annee][1], $fuseau);
 $maintenant = new DateTimeImmutable('now', $fuseau);
 $etat = $maintenant < $debut ? 'avant' : ($maintenant >= $fin ? 'apres' : 'valide');
 $nom = htmlspecialchars($magasin['nom'], ENT_QUOTES, 'UTF-8');
+$forfaitsOuverts = !in_array('', array_column(IZR_QR_FORFAITS, 'lien'), true);
 if ($etat !== 'valide') {
     http_response_code(410);
 } else {
@@ -65,6 +80,12 @@ if ($etat !== 'valide') {
 .qr-accueil .lede{color:var(--mute);margin:0 0 32px}
 .qr-accueil .btn{min-height:52px;justify-content:center}
 .qr-accueil .qr-note{margin:24px 0 0;font-size:.95rem;color:var(--mute)}
+.qr-forfaits{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;text-align:left}
+.qr-forfait{display:flex;flex-direction:column;gap:8px;padding:20px;border:1px solid var(--line);border-radius:16px;background:var(--deck)}
+.qr-forfait h2{margin:0;font-size:1.1rem;font-weight:600}
+.qr-prix{margin:0;color:var(--mute)}
+.qr-prix b{font-size:2rem;font-weight:700;color:var(--ink)}
+.qr-detail{margin:0 0 8px;font-size:.95rem;color:var(--mute);flex:1}
 </style>
 </head>
 <body class="page">
@@ -91,7 +112,22 @@ if ($etat !== 'valide') {
     <span class="kicker">De la part de <?= $nom ?></span>
     <h1 id="page-title">Bienvenue sur IzenRide</h1>
     <p class="lede">Le GPS et la communauté des motards : itinéraires, sorties entre motards et sécurité sur la route.</p>
+<?php if ($forfaitsOuverts) : ?>
+    <div class="qr-forfaits" role="group" aria-label="Forfaits Premium">
+<?php foreach (IZR_QR_FORFAITS as $forfait) : ?>
+      <div class="qr-forfait">
+        <h2><?= $forfait['nom'] ?></h2>
+        <p class="qr-prix"><b><?= $forfait['prix'] ?></b> <?= $forfait['periode'] ?></p>
+        <p class="qr-detail"><?= $forfait['detail'] ?></p>
+        <a class="btn btn-primary" href="<?= htmlspecialchars($forfait['lien'] . (strpos($forfait['lien'], '?') === false ? '?' : '&') . 'client_reference_id=' . rawurlencode($id) . '&locale=fr', ENT_QUOTES, 'UTF-8') ?>" rel="noopener">Choisir le forfait <?= mb_strtolower($forfait['nom']) ?></a>
+      </div>
+<?php endforeach; ?>
+    </div>
+    <p class="qr-note">Paiement sécurisé par Stripe. Créez ensuite votre compte dans l'application avec la même adresse e-mail : votre Premium y est rattaché. <a href="/cgv.html">Conditions générales de vente</a>.</p>
+    <p class="qr-note"><a href="/#telecharger">Télécharger l'application sans forfait</a></p>
+<?php else : ?>
     <a class="btn btn-primary" href="/#telecharger">Télécharger l'application</a>
+<?php endif; ?>
 <?php elseif ($etat === 'avant') : ?>
     <span class="kicker"><?= $nom ?></span>
     <h1 id="page-title">Ce QR code n'est pas encore actif</h1>
