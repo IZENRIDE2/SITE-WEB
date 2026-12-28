@@ -40,7 +40,10 @@ if ($secret === '') {
     }
 }
 if ($secret === '') {
-    izr_alerte('stripe-signature', 'Stripe appelle le site mais le secret de signature n\'est pas installé : aucune vente n\'est enregistrée.');
+    // Seul un appel qui se présente comme Stripe déclenche l'alerte : un robot de passage ne remplit pas le journal d'erreurs.
+    if (preg_match('/^t=\d+,v1=[a-f0-9]{64}/', (string) ($_SERVER['HTTP_STRIPE_SIGNATURE'] ?? '')) === 1) {
+        izr_alerte('stripe-signature', 'Stripe appelle le site mais le secret de signature n\'est pas installé : aucune vente n\'est enregistrée.');
+    }
     $repondre(503, 'non configuré');
 }
 
@@ -136,6 +139,24 @@ try {
             if ($rembourse > $deja) {
                 izr_vente_noter('remboursement', $id, '', '', '', $rembourse - $deja, $reference, $quand);
             }
+            break;
+
+        case 'charge.dispute.funds_withdrawn':
+        case 'charge.dispute.funds_reinstated':
+            // Un client conteste le paiement auprès de sa banque : Stripe reprend la somme (puis la rend s'il perd).
+            $montant = (int) ($o['amount'] ?? 0);
+            $reference = implode('|', array_filter([$texte($o['payment_intent'] ?? null), $texte($o['charge'] ?? null)]));
+            $connu = false;
+            $morceaux = array_flip(explode('|', $reference));
+            foreach (izr_ventes_lire() as $l) {
+                $connu = $connu || ($l['type'] === 'paiement' && array_intersect_key(array_flip(explode('|', $l['reference'])), $morceaux));
+            }
+            if ($montant <= 0 || $reference === '' || !$connu) {
+                izr_alerte('litige-inconnu', 'Stripe signale un litige bancaire de ' . number_format($montant / 100, 2, ',', ' ') . ' € qui ne correspond à aucun paiement du journal des ventes : la commission n\'a pas été corrigée.');
+                $repondre(200, 'paiement inconnu');
+            }
+            izr_vente_noter('remboursement', $id, '', '', '', $evenement['type'] === 'charge.dispute.funds_withdrawn' ? $montant : -$montant, $reference, $quand);
+            izr_alerte('litige-bancaire', 'Un client a contesté un paiement de forfait auprès de sa banque (' . number_format($montant / 100, 2, ',', ' ') . ' €). La commission du magasin a été ' . ($evenement['type'] === 'charge.dispute.funds_withdrawn' ? 'retirée' : 'rétablie') . ' automatiquement. Répondez au litige dans Stripe.');
             break;
 
         case 'customer.subscription.deleted':
