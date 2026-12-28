@@ -242,3 +242,185 @@ function izr_ventes_exporter(array $ids, int $periode, string $nomFichier): void
     fclose($f);
     exit;
 }
+
+/* ───────────────────────── Relevés de commission (justificatifs) ───────────────────────── */
+
+const IZR_MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+
+/**
+ * Le détail des opérations entre deux jours inclus, pour les magasins donnés : une ligne par opération, avec le
+ * magasin retrouvé, la référence Stripe de la facture et la commission de la ligne (négative pour un remboursement).
+ */
+function izr_ventes_lignes(array $ids, string $du, string $au): array
+{
+    $permis = array_flip($ids);
+    $annuaire = izr_annuaire();
+    $toutes = izr_ventes_lire();
+    $magasinDe = [];
+    $formuleDe = [];
+    $abonnementDe = [];
+    foreach ($toutes as $l) {
+        if ($l['type'] === 'souscription') {
+            $magasinDe[$l['abonnement']] = isset($annuaire[$l['magasin']]) && $annuaire[$l['magasin']]['type'] === 'magasin' ? $l['magasin'] : '';
+        }
+        if ($l['formule'] !== '' && $l['abonnement'] !== '') {
+            $formuleDe[$l['abonnement']] = $l['formule'];
+        }
+        if ($l['type'] === 'paiement') {
+            foreach (array_filter(explode('|', $l['reference'])) as $r) {
+                $abonnementDe[$r] = $l['abonnement'];
+            }
+        }
+    }
+    $libelles = ['souscription' => 'Forfait pris', 'paiement' => 'Paiement encaissé', 'remboursement' => 'Remboursement ou litige', 'resiliation' => 'Résiliation'];
+    $lignes = [];
+    foreach ($toutes as $l) {
+        if ($l['date'] < $du || $l['date'] > $au) {
+            continue;
+        }
+        $abonnement = $l['abonnement'];
+        if ($abonnement === '') {
+            foreach (array_filter(explode('|', $l['reference'])) as $r) {
+                if (isset($abonnementDe[$r])) {
+                    $abonnement = $abonnementDe[$r];
+                    break;
+                }
+            }
+        }
+        $magasin = $magasinDe[$abonnement] ?? '';
+        if ($magasin === '' || !isset($permis[$magasin])) {
+            continue;
+        }
+        $signe = $l['type'] === 'remboursement' ? -1 : ($l['type'] === 'paiement' ? 1 : 0);
+        $lignes[] = ['date' => $l['date'], 'magasin' => $magasin, 'operation' => $libelles[$l['type']] ?? $l['type'], 'formule' => IZR_FORMULES[$formuleDe[$abonnement] ?? ''] ?? '',
+            'abonnement' => $abonnement, 'reference' => explode('|', $l['reference'])[0], 'montant' => $signe * $l['montant'], 'commission' => $signe * izr_commission($l['montant'])];
+    }
+    usort($lignes, fn (array $x, array $y): int => strcmp($x['date'], $y['date']));
+    return $lignes;
+}
+
+/**
+ * Compose un relevé de commission : [objet, texte, pièces jointes]. $qui : identifiant d'un magasin, d'une maison
+ * mère, ou 'direction'. $cle : '2027-01' (mensuel) ou '2027-AN' (annuel).
+ */
+function izr_releve_composer(string $qui, string $cle): array
+{
+    $annuaire = izr_annuaire();
+    [$annee, $partie] = explode('-', $cle);
+    $annuel = $partie === 'AN';
+    $fuseau = new DateTimeZone(IZR_FUSEAU_DAFFICHAGE);
+    $debut = new DateTimeImmutable($annee . '-' . ($annuel ? '01' : $partie) . '-01', $fuseau);
+    $fin = $annuel ? $debut->modify('last day of december this year') : $debut->modify('last day of this month');
+    $periode = $annuel ? 'l\'année ' . $annee : IZR_MOIS[(int) $partie - 1] . ' ' . $annee;
+    if ($qui === 'direction') {
+        $ids = array_keys(array_filter($annuaire, fn (array $a): bool => $a['type'] === 'magasin'));
+        $nom = 'Réseau partenaires IZEN RIDE';
+    } else {
+        $ids = $annuaire[$qui]['type'] === 'magasin' ? [$qui] : izr_magasins_du_compte($qui);
+        $nom = $annuaire[$qui]['type'] === 'magasin' ? $annuaire[$qui]['nom'] : 'Magasins ' . $annuaire[$qui]['enseigne'];
+    }
+    $b = izr_ventes_bilan($ids, $debut->format('Y-m-d'), $fin->format('Y-m-d'));
+    $lignes = izr_ventes_lignes($ids, $debut->format('Y-m-d'), $fin->format('Y-m-d'));
+    $numero = 'REL-' . $cle . '-' . $qui;
+    $t = $b['total'];
+    $e = fn (int $centimes): string => number_format($centimes / 100, 2, ',', ' ') . ' €';
+    $versement = $annuel ? 'Chaque mois a fait l\'objet de son propre relevé et de son propre versement.'
+        : 'Versement prévu : ' . IZR_MOIS[(int) $fin->modify('first day of +2 months')->format('n') - 1] . ' ' . $fin->modify('first day of +2 months')->format('Y') . ', par virement, sur facture.';
+    $texte = "RELEVÉ DE COMMISSION N° " . $numero . "\n"
+        . $nom . "\nPériode : " . $periode . ' (du ' . $debut->format('d/m/Y') . ' au ' . $fin->format('d/m/Y') . ")\n\n"
+        . 'Forfaits pris : ' . $t['forfaits'] . ' (' . $t['mensuel'] . ' mensuel' . ($t['mensuel'] > 1 ? 's' : '') . ', ' . $t['annuel'] . ' annuel' . ($t['annuel'] > 1 ? 's' : '') . ")\n"
+        . 'Encaissé TTC : ' . $e($t['encaisse']) . "\n"
+        . 'Remboursements et litiges : ' . $e($t['rembourse']) . "\n"
+        . 'Encaissé net TTC : ' . $e($t['encaisse'] - $t['rembourse']) . "\n"
+        . 'Résiliations : ' . $t['resiliations'] . "\n\n"
+        . 'COMMISSION (' . (int) round(IZR_COMMISSION_TAUX * 100) . ' % du TTC encaissé, paiement par paiement) : ' . $e($t['commission']) . "\n"
+        . ($t['commission'] < 0 ? "Les remboursements de la période dépassent les encaissements : ce montant est à déduire du prochain versement.\n" : $versement . "\n") . "\n";
+    if (count($ids) > 1) {
+        $texte .= "PAR MAGASIN\n";
+        foreach ($b['magasins'] as $id => $m) {
+            $texte .= $annuaire[$id]['nom'] . ' : ' . $m['forfaits'] . ' forfait' . ($m['forfaits'] > 1 ? 's' : '') . ', ' . $e($m['encaisse'] - $m['rembourse']) . ' encaissés, commission ' . $e($m['commission']) . "\n";
+        }
+        $texte .= "\n";
+    }
+    $texte .= "Le fichier joint détaille chaque opération, avec la référence de la facture Stripe : il s'ouvre dans Excel.\n"
+        . "Ce relevé est établi automatiquement à partir des paiements reçus. Il sert de justificatif du calcul de la commission ; ce n'est pas une facture.\n";
+    $nombre = fn (int $centimes): string => number_format($centimes / 100, 2, ',', '');
+    $csv = "\u{FEFF}" . 'Relevé;Date;Enseigne;Magasin;Opération;Formule;Référence Stripe;Abonnement;Montant TTC (€);Commission (€)' . "\r\n";
+    foreach ($lignes as $l) {
+        $csv .= implode(';', [$numero, DateTimeImmutable::createFromFormat('Y-m-d', $l['date'])->format('d/m/Y'), $annuaire[$l['magasin']]['enseigne'], $annuaire[$l['magasin']]['nom'],
+            $l['operation'], $l['formule'], $l['reference'], $l['abonnement'], $nombre($l['montant']), $nombre($l['commission'])]) . "\r\n";
+    }
+    $csv .= implode(';', [$numero, '', '', 'TOTAL', '', '', '', '', $nombre($t['encaisse'] - $t['rembourse']), $nombre($t['commission'])]) . "\r\n";
+    $objet = 'IZEN RIDE : relevé de commission de ' . $periode . ' (' . $nom . ')';
+    return [$objet, $texte, [['nom' => strtolower($numero) . '.csv', 'type' => 'text/csv; charset=UTF-8', 'contenu' => $csv]], $t, count($lignes)];
+}
+
+/**
+ * Envoie les relevés dus : celui du mois écoulé du 1er au 10 de chaque mois, celui de l'année écoulée du 1er au
+ * 15 janvier. Chaque destinataire ne reçoit chaque relevé qu'une fois (état dans espace-pro-releves.json).
+ * Destinataires : la direction (toujours, relevé complet), chaque maison mère au compte validé (tous ses magasins),
+ * chaque magasin au compte validé qui a eu au moins une opération sur la période.
+ * $plafond borne le nombre d'e-mails par passage. Rend le nombre d'e-mails partis (ou qui partiraient, à l'essai).
+ */
+function izr_releves_envoyer(DateTimeImmutable $maintenant, int $plafond = 40, bool $essai = false): int
+{
+    if (!is_file(izr_fichier_ventes())) {
+        return 0; // les ventes ne sont pas ouvertes : rien à justifier
+    }
+    $jour = (int) $maintenant->format('j');
+    $dus = [];
+    if ($jour <= 10) {
+        $dus[] = $maintenant->modify('first day of last month')->format('Y-m');
+    }
+    if ($maintenant->format('n') === '1' && $jour <= 15) {
+        $dus[] = ((int) $maintenant->format('Y') - 1) . '-AN';
+    }
+    if (!$dus) {
+        return 0;
+    }
+    $fichier = dirname(__DIR__) . '/espace-pro-releves.json';
+    $etat = json_decode((string) @file_get_contents($fichier), true);
+    $etat = is_array($etat) ? $etat : [];
+    $annuaire = izr_annuaire();
+    $comptes = izr_comptes_lire();
+    $partis = 0;
+    foreach ($dus as $cle) {
+        $faits = $etat[$cle] ?? [];
+        $destinataires = ['direction' => IZR_ALERTE_A];
+        foreach ($annuaire as $id => $a) {
+            $c = $comptes[$id] ?? [];
+            $email = (string) ($c['contact']['email'] ?? '');
+            if (!empty($c['valide']) && !empty($c['actif']) && filter_var($email, FILTER_VALIDATE_EMAIL) !== false) {
+                $destinataires[$id] = $email;
+            }
+        }
+        foreach ($destinataires as $qui => $email) {
+            if (in_array($qui, $faits, true)) {
+                continue;
+            }
+            if ($partis >= $plafond) {
+                break 2;
+            }
+            [$objet, $texte, $pieces, $total, $nbLignes] = izr_releve_composer($qui, $cle);
+            $estMagasin = $qui !== 'direction' && $annuaire[$qui]['type'] === 'magasin';
+            if ($estMagasin && $nbLignes === 0) {
+                $faits[] = $qui; // aucun mouvement : pas de relevé vide dans la boîte du magasin
+                continue;
+            }
+            if ($qui === 'direction') {
+                $texte .= "\nCe relevé complet est à conserver et à transmettre aux magasins qui n'ont pas encore de compte validé : eux ne reçoivent rien directement.\n";
+            }
+            if ($essai || izr_courriel($email, $objet, $texte, $pieces)) {
+                $faits[] = $qui;
+                $partis++;
+            } else {
+                izr_alerte('releve-commission', 'Le relevé de commission ' . $cle . ' n\'a pas pu être envoyé à ' . $qui . '. Il sera retenté au prochain passage.');
+            }
+        }
+        $etat[$cle] = $faits;
+    }
+    if (!$essai) {
+        @file_put_contents($fichier, json_encode($etat), LOCK_EX);
+    }
+    return $partis;
+}

@@ -18,7 +18,7 @@ const IZR_ALERTE_A = 'direction@izenride.com';
 const IZR_ALERTE_PAUSE = 21600;       // secondes entre deux e-mails pour une même panne
 const IZR_SAUVEGARDES_JOURS = 35;     // durée de conservation des sauvegardes quotidiennes
 const IZR_FICHIERS_DONNEES = ['espace-pro-scans.json', 'espace-pro-scans-journal.csv', 'espace-pro-ventes-journal.csv', 'espace-pro-comptes.json', 'espace-pro-vendeurs.json',
-    'espace-pro-objectifs.json', 'espace-pro-rapports.json', 'espace-pro-admin.json'];
+    'espace-pro-objectifs.json', 'espace-pro-rapports.json', 'espace-pro-releves.json', 'espace-pro-admin.json'];
 
 function izr_fichier_journal(): string
 {
@@ -196,6 +196,7 @@ function izr_entretien_quotidien(?DateTimeImmutable $maintenant = null): void
         izr_scans_rapprocher();
         izr_sauvegarder($jour);
         izr_echeance_qr($maintenant);
+        izr_releves_envoyer($maintenant);
         $poids = (int) @filesize(dirname(__DIR__) . '/espace-pro-ventes-journal.csv');
         if ($poids > 8 * 1024 * 1024) {
             izr_alerte('ventes-volume', 'Le journal des ventes pèse ' . round($poids / 1048576, 1) . ' Mo. Les tableaux de bord le relisent en entier : il est temps de passer les ventes en base de données avant que les pages ne ralentissent.');
