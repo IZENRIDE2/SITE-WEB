@@ -1,0 +1,156 @@
+<?php
+/**
+ * Point d'arrivée des événements Stripe du compte IZENRIDE (ventes de forfaits en magasin).
+ *
+ * Stripe appelle cette adresse à chaque souscription, paiement, remboursement ou résiliation. Chaque appel est
+ * SIGNÉ : sans la bonne signature, rien n'est lu ni écrit. Le secret de signature n'est jamais dans le dépôt
+ * (qui est public) : il est lu dans la variable d'environnement IZR_STRIPE_SIGNATURE ou, à défaut, dans le
+ * fichier /espace-pro-stripe.php placé AU-DESSUS du dossier du site :
+ *   <?php return ['signature' => 'whsec_…'];
+ *
+ * Réponses : 200 quand l'événement est enregistré, déjà connu ou sans objet ; 400 si la signature est fausse ;
+ * 503 si le journal n'a pas pu être écrit (Stripe renvoie alors l'événement plus tard, rien n'est perdu).
+ */
+
+declare(strict_types=1);
+
+define('IZR_PRO', true);
+require __DIR__ . '/espace-pro-lib.php';
+require_once __DIR__ . '/espace-pro-ventes.php';
+
+header('Content-Type: text/plain; charset=utf-8');
+header('Cache-Control: no-store');
+header('X-Robots-Tag: noindex');
+
+$repondre = function (int $code, string $texte): void {
+    http_response_code($code);
+    echo $texte;
+    exit;
+};
+
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+    $repondre(404, 'introuvable');
+}
+$secret = (string) getenv('IZR_STRIPE_SIGNATURE');
+if ($secret === '') {
+    $fichier = dirname(__DIR__) . '/espace-pro-stripe.php';
+    if (is_file($fichier)) {
+        $reglage = require $fichier;
+        $secret = is_array($reglage) ? (string) ($reglage['signature'] ?? '') : '';
+    }
+}
+if ($secret === '') {
+    izr_alerte('stripe-signature', 'Stripe appelle le site mais le secret de signature n\'est pas installé : aucune vente n\'est enregistrée.');
+    $repondre(503, 'non configuré');
+}
+
+$corps = (string) file_get_contents('php://input');
+$entete = (string) ($_SERVER['HTTP_STRIPE_SIGNATURE'] ?? '');
+$horodatage = '';
+$signatures = [];
+foreach (explode(',', $entete) as $morceau) {
+    [$cle, $valeur] = array_pad(explode('=', trim($morceau), 2), 2, '');
+    if ($cle === 't') {
+        $horodatage = $valeur;
+    } elseif ($cle === 'v1') {
+        $signatures[] = $valeur;
+    }
+}
+$attendue = hash_hmac('sha256', $horodatage . '.' . $corps, $secret);
+$valide = false;
+foreach ($signatures as $s) {
+    $valide = $valide || hash_equals($attendue, $s);
+}
+if (!$valide || !ctype_digit($horodatage) || abs(time() - (int) $horodatage) > 300 || strlen($corps) > 1048576) {
+    $repondre(400, 'signature refusée');
+}
+
+$evenement = json_decode($corps, true);
+if (!is_array($evenement) || !is_string($evenement['id'] ?? null) || !is_array($evenement['data']['object'] ?? null)) {
+    $repondre(400, 'événement illisible');
+}
+if (empty($evenement['livemode']) && getenv('IZR_STRIPE_MODE_TEST') !== '1') {
+    $repondre(200, 'mode test ignoré');
+}
+$o = $evenement['data']['object'];
+$id = $evenement['id'];
+$texte = fn ($v): string => is_string($v) ? $v : (is_array($v) && is_string($v['id'] ?? null) ? $v['id'] : '');
+$quand = (new DateTimeImmutable('@' . (int) ($evenement['created'] ?? time())))->setTimezone(new DateTimeZone(IZR_FUSEAU_DAFFICHAGE));
+
+try {
+    switch ((string) ($evenement['type'] ?? '')) {
+        case 'checkout.session.completed':
+            $abonnement = $texte($o['subscription'] ?? null);
+            if (($o['mode'] ?? '') !== 'subscription' || $abonnement === '') {
+                $repondre(200, 'sans abonnement');
+            }
+            $magasin = strtolower((string) ($o['client_reference_id'] ?? ''));
+            $a = izr_annuaire()[$magasin] ?? null;
+            if ($a === null || $a['type'] !== 'magasin') {
+                izr_alerte('vente-sans-magasin', 'Un forfait a été pris sans QR code de magasin reconnu (abonnement ' . $abonnement . ') : aucune commission ne lui est attribuée.');
+                $magasin = '';
+            }
+            $formule = (string) ($o['metadata']['formule'] ?? '');
+            izr_vente_noter('souscription', $id, $abonnement, $magasin, isset(IZR_FORMULES[$formule]) ? $formule : '', 0, '', $quand);
+            break;
+
+        case 'invoice.paid':
+            $abonnement = $texte($o['subscription'] ?? ($o['parent']['subscription_details']['subscription'] ?? null));
+            $montant = (int) ($o['amount_paid'] ?? 0);
+            if ($abonnement === '' || $montant <= 0 || ($o['currency'] ?? '') !== 'eur') {
+                $repondre(200, 'facture sans encaissement'); // facture à 0 € du début d'essai, ou hors abonnement
+            }
+            $ligne = $o['lines']['data'][0] ?? [];
+            $prix = $texte($ligne['price'] ?? ($ligne['pricing']['price_details']['price'] ?? null));
+            $formule = IZR_STRIPE_PRIX[$prix] ?? '';
+            if ($formule === '') {
+                $repondre(200, 'autre produit'); // un prix qui n'est pas un forfait de magasin
+            }
+            $reference = implode('|', array_filter([$texte($o['id'] ?? null), $texte($o['payment_intent'] ?? null), $texte($o['charge'] ?? null)]));
+            izr_vente_noter('paiement', $id, $abonnement, '', $formule, $montant, $reference, $quand);
+            break;
+
+        case 'charge.refunded':
+            $rembourse = (int) ($o['amount_refunded'] ?? 0);
+            $reference = implode('|', array_filter([$texte($o['invoice'] ?? null), $texte($o['payment_intent'] ?? null), $texte($o['id'] ?? null)]));
+            if ($rembourse <= 0 || $reference === '') {
+                $repondre(200, 'sans remboursement');
+            }
+            // amount_refunded est un CUMUL : on n'enregistre que ce qui dépasse les remboursements déjà notés.
+            $connu = false;
+            $deja = 0;
+            $morceaux = array_flip(explode('|', $reference));
+            foreach (izr_ventes_lire() as $l) {
+                if (!array_intersect_key(array_flip(explode('|', $l['reference'])), $morceaux)) {
+                    continue;
+                }
+                $connu = $connu || $l['type'] === 'paiement';
+                $deja += $l['type'] === 'remboursement' ? $l['montant'] : 0;
+            }
+            if (!$connu) {
+                // Ce compte ne vend que les forfaits de magasin : un remboursement sans paiement connu est signalé,
+                // pour que la commission soit corrigée à la main plutôt qu'oubliée.
+                izr_alerte('remboursement-inconnu', 'Stripe signale un remboursement de ' . number_format($rembourse / 100, 2, ',', ' ') . ' € qui ne correspond à aucun paiement du journal des ventes : la commission n\'a pas été retirée.');
+                $repondre(200, 'paiement inconnu');
+            }
+            if ($rembourse > $deja) {
+                izr_vente_noter('remboursement', $id, '', '', '', $rembourse - $deja, $reference, $quand);
+            }
+            break;
+
+        case 'customer.subscription.deleted':
+            $abonnement = $texte($o['id'] ?? null);
+            $prix = $texte($o['items']['data'][0]['price'] ?? null);
+            if ($abonnement === '' || !isset(IZR_STRIPE_PRIX[$prix])) {
+                $repondre(200, 'autre abonnement');
+            }
+            izr_vente_noter('resiliation', $id, $abonnement, '', IZR_STRIPE_PRIX[$prix], 0, '', $quand);
+            break;
+
+        default:
+            $repondre(200, 'ignoré');
+    }
+} catch (RuntimeException $e) {
+    $repondre(503, 'à renvoyer');
+}
+$repondre(200, 'enregistré');

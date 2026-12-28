@@ -156,6 +156,11 @@ a.tb2-afaire-carte:hover,a.tb2-afaire-carte:focus-visible{border-color:var(--sig
 .tb2-e-attente{background:#2A2212;color:#FAC775}
 .tb2-e-sans{background:#1A1D24;color:var(--tb-pale)}
 .tb2-e-suspendu{background:#2E1414;color:#FF8A8A}
+.tb2-ventes{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:0 0 14px}
+.tb2-ventes>div{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--asphalt)}
+.tb2-ventes b{font-family:var(--display);font-weight:700;font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}
+.tb2-ventes small{font-size:13px;color:var(--tb-pale)}
+.tb2-ventes-fort{border-color:#23408A!important;background:#07122A!important}
 @media (max-width:1100px){
   .tb2{grid-template-columns:minmax(0,1fr)}
   .tb2>*,.tb2>.tb2-ancres{grid-column:1;grid-row:auto}
