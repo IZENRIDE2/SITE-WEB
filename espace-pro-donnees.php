@@ -17,7 +17,7 @@ if (!defined('IZR_PRO')) { http_response_code(404); exit; }
 const IZR_ALERTE_A = 'direction@izenride.com';
 const IZR_ALERTE_PAUSE = 21600;       // secondes entre deux e-mails pour une même panne
 const IZR_SAUVEGARDES_JOURS = 35;     // durée de conservation des sauvegardes quotidiennes
-const IZR_FICHIERS_DONNEES = ['espace-pro-scans.json', 'espace-pro-scans-journal.csv', 'espace-pro-ventes-journal.csv', 'espace-pro-comptes.json', 'espace-pro-vendeurs.json',
+const IZR_FICHIERS_DONNEES = ['espace-pro-scans.json', 'espace-pro-scans-journal.csv', 'espace-pro-ventes.sqlite', 'espace-pro-comptes.json', 'espace-pro-vendeurs.json',
     'espace-pro-objectifs.json', 'espace-pro-rapports.json', 'espace-pro-releves.json', 'espace-pro-admin.json'];
 
 function izr_fichier_journal(): string
@@ -197,10 +197,6 @@ function izr_entretien_quotidien(?DateTimeImmutable $maintenant = null): void
         izr_sauvegarder($jour);
         izr_echeance_qr($maintenant);
         izr_releves_envoyer($maintenant);
-        $poids = (int) @filesize(dirname(__DIR__) . '/espace-pro-ventes-journal.csv');
-        if ($poids > 8 * 1024 * 1024) {
-            izr_alerte('ventes-volume', 'Le journal des ventes pèse ' . round($poids / 1048576, 1) . ' Mo. Les tableaux de bord le relisent en entier : il est temps de passer les ventes en base de données avant que les pages ne ralentissent.');
-        }
     } finally {
         flock($f, LOCK_UN);
         fclose($f);
@@ -268,7 +264,24 @@ function izr_sauvegarder(string $jour): void
         if (!is_file($source)) {
             continue;
         }
-        if (!@copy($source, $dossier . '/' . $nom) || @filesize($dossier . '/' . $nom) < @filesize($source)) {
+        // La base des ventes se copie sous verrou : une copie prise au milieu d'une écriture serait illisible.
+        $verrou = null;
+        if (substr($nom, -7) === '.sqlite' && function_exists('izr_ventes_base')) {
+            try {
+                $verrou = izr_ventes_base();
+                $verrou?->exec('BEGIN IMMEDIATE');
+            } catch (Throwable $e) {
+                $verrou = null;
+            }
+        }
+        $copie = @copy($source, $dossier . '/' . $nom);
+        if ($verrou !== null) {
+            try {
+                $verrou->exec('ROLLBACK');
+            } catch (Throwable $e) {
+            }
+        }
+        if (!$copie || @filesize($dossier . '/' . $nom) < @filesize($source)) {
             $rates[] = $nom;
         } else {
             @chmod($dossier . '/' . $nom, 0600);
@@ -278,7 +291,12 @@ function izr_sauvegarder(string $jour): void
         izr_alerte('sauvegarde', 'Sauvegarde du ' . $jour . ' incomplète : ' . implode(', ', $rates) . '.');
     }
     $limite = (new DateTimeImmutable($jour))->modify('-' . IZR_SAUVEGARDES_JOURS . ' days')->format('Y-m-d');
+    // La base des ventes peut peser plusieurs centaines de Mo en fin d'année : ses copies ne sont gardées que 7 jours.
+    $limiteBase = (new DateTimeImmutable($jour))->modify('-7 days')->format('Y-m-d');
     foreach ((array) @scandir($racine) as $nom) {
+        if (is_string($nom) && preg_match('/^\d{4}-\d\d-\d\d$/', $nom) && $nom < $limiteBase) {
+            @unlink($racine . '/' . $nom . '/espace-pro-ventes.sqlite');
+        }
         if (is_string($nom) && preg_match('/^\d{4}-\d\d-\d\d$/', $nom) && $nom < $limite) {
             foreach ((array) @scandir($racine . '/' . $nom) as $fichier) {
                 if (is_string($fichier) && in_array($fichier, IZR_FICHIERS_DONNEES, true)) {
