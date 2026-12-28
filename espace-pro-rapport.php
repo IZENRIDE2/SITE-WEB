@@ -26,6 +26,8 @@ $essai = isset($options['essai']);
 // À chaque passage de la tâche planifiée : rapprochement du compteur et sauvegarde du jour (une fois par jour).
 if (!$essai && !isset($options['simuler'])) {
     izr_entretien_quotidien();
+    // Relevés de commission : la suite des envois, si le passage quotidien a atteint son plafond.
+    izr_releves_envoyer(new DateTimeImmutable('now', $fuseau));
 }
 
 // Le lundi de la semaine en cours : le rapport couvre les sept jours qui le précèdent.
