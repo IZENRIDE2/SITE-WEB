@@ -9,7 +9,7 @@
  *   <?php return ['signature' => 'whsec_…'];
  *
  * Réponses : 200 quand l'événement est enregistré, déjà connu ou sans objet ; 400 si la signature est fausse ;
- * 503 si le journal n'a pas pu être écrit (Stripe renvoie alors l'événement plus tard, rien n'est perdu).
+ * 503 si la base des ventes n'a pas pu être écrite (Stripe renvoie alors l'événement plus tard, rien n'est perdu).
  */
 
 declare(strict_types=1);
@@ -44,6 +44,7 @@ if ($secret === '') {
     if (preg_match('/^t=\d+,v1=[a-f0-9]{64}/', (string) ($_SERVER['HTTP_STRIPE_SIGNATURE'] ?? '')) === 1) {
         izr_alerte('stripe-signature', 'Stripe appelle le site mais le secret de signature n\'est pas installé : aucune vente n\'est enregistrée.');
     }
+    header('X-Izr-Base: ' . (extension_loaded('pdo_sqlite') ? 'prete' : 'absente'));
     $repondre(503, 'non configuré');
 }
 
@@ -119,25 +120,14 @@ try {
             if ($rembourse <= 0 || $reference === '') {
                 $repondre(200, 'sans remboursement');
             }
-            // amount_refunded est un CUMUL : on n'enregistre que ce qui dépasse les remboursements déjà notés.
-            $connu = false;
-            $deja = 0;
-            $morceaux = array_flip(explode('|', $reference));
-            foreach (izr_ventes_lire() as $l) {
-                if (!array_intersect_key(array_flip(explode('|', $l['reference'])), $morceaux)) {
-                    continue;
-                }
-                $connu = $connu || $l['type'] === 'paiement';
-                $deja += $l['type'] === 'remboursement' ? $l['montant'] : 0;
-            }
-            if (!$connu) {
+            // amount_refunded est un CUMUL : seul ce qui dépasse les remboursements déjà notés est enregistré.
+            try {
+                izr_vente_noter('remboursement', $id, '', '', '', $rembourse, $reference, $quand, true);
+            } catch (DomainException $e) {
                 // Ce compte ne vend que les forfaits de magasin : un remboursement sans paiement connu est signalé,
                 // pour que la commission soit corrigée à la main plutôt qu'oubliée.
-                izr_alerte('remboursement-inconnu', 'Stripe signale un remboursement de ' . number_format($rembourse / 100, 2, ',', ' ') . ' € qui ne correspond à aucun paiement du journal des ventes : la commission n\'a pas été retirée.');
+                izr_alerte('remboursement-inconnu', 'Stripe signale un remboursement de ' . number_format($rembourse / 100, 2, ',', ' ') . ' € qui ne correspond à aucun paiement enregistré : la commission n\'a pas été retirée.');
                 $repondre(200, 'paiement inconnu');
-            }
-            if ($rembourse > $deja) {
-                izr_vente_noter('remboursement', $id, '', '', '', $rembourse - $deja, $reference, $quand);
             }
             break;
 
@@ -146,17 +136,18 @@ try {
             // Un client conteste le paiement auprès de sa banque : Stripe reprend la somme (puis la rend s'il perd).
             $montant = (int) ($o['amount'] ?? 0);
             $reference = implode('|', array_filter([$texte($o['payment_intent'] ?? null), $texte($o['charge'] ?? null)]));
-            $connu = false;
-            $morceaux = array_flip(explode('|', $reference));
-            foreach (izr_ventes_lire() as $l) {
-                $connu = $connu || ($l['type'] === 'paiement' && array_intersect_key(array_flip(explode('|', $l['reference'])), $morceaux));
-            }
-            if ($montant <= 0 || $reference === '' || !$connu) {
-                izr_alerte('litige-inconnu', 'Stripe signale un litige bancaire de ' . number_format($montant / 100, 2, ',', ' ') . ' € qui ne correspond à aucun paiement du journal des ventes : la commission n\'a pas été corrigée.');
+            try {
+                if ($montant <= 0 || $reference === '') {
+                    throw new DomainException('litige illisible');
+                }
+                $nouveau = izr_vente_noter('remboursement', $id, '', '', '', $evenement['type'] === 'charge.dispute.funds_withdrawn' ? $montant : -$montant, $reference, $quand);
+            } catch (DomainException $e) {
+                izr_alerte('litige-inconnu', 'Stripe signale un litige bancaire de ' . number_format($montant / 100, 2, ',', ' ') . ' € qui ne correspond à aucun paiement enregistré : la commission n\'a pas été corrigée.');
                 $repondre(200, 'paiement inconnu');
             }
-            izr_vente_noter('remboursement', $id, '', '', '', $evenement['type'] === 'charge.dispute.funds_withdrawn' ? $montant : -$montant, $reference, $quand);
-            izr_alerte('litige-bancaire', 'Un client a contesté un paiement de forfait auprès de sa banque (' . number_format($montant / 100, 2, ',', ' ') . ' €). La commission du magasin a été ' . ($evenement['type'] === 'charge.dispute.funds_withdrawn' ? 'retirée' : 'rétablie') . ' automatiquement. Répondez au litige dans Stripe.');
+            if ($nouveau) {
+                izr_alerte('litige-bancaire', 'Un client a contesté un paiement de forfait auprès de sa banque (' . number_format($montant / 100, 2, ',', ' ') . ' €). La commission du magasin a été ' . ($evenement['type'] === 'charge.dispute.funds_withdrawn' ? 'retirée' : 'rétablie') . ' automatiquement. Répondez au litige dans Stripe.');
+            }
             break;
 
         case 'customer.subscription.deleted':

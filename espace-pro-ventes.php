@@ -3,7 +3,7 @@
  * Ventes de forfaits en magasin et commission des magasins.
  *
  * Stripe prévient le site à chaque événement (stripe-evenements.php) ; chaque événement utile devient UNE ligne
- * d'un journal en ajout seul, au-dessus du dossier du site. Les montants affichés (encaissé, commission) sont
+ * de la base des ventes (SQLite), au-dessus du dossier du site. Les montants affichés (encaissé, commission) sont
  * toujours recalculés depuis ce journal : rien n'est saisi à la main.
  *
  * Le journal ne contient AUCUNE donnée personnelle : ni nom, ni e-mail, ni carte. Seulement des identifiants
@@ -35,57 +35,139 @@ const IZR_FORMULES = ['mensuel' => 'Mensuel', 'annuel' => 'Annuel'];
 
 function izr_fichier_ventes(): string
 {
-    return dirname(__DIR__) . '/espace-pro-ventes-journal.csv';
+    return dirname(__DIR__) . '/espace-pro-ventes.sqlite';
 }
 
-/** Ajoute une ligne au journal. Rend false si l'événement y figure déjà (Stripe renvoie parfois deux fois le même). */
-function izr_vente_noter(string $type, string $evenement, string $abonnement, string $magasin, string $formule, int $montant, string $reference, ?DateTimeImmutable $quand = null): bool
+/**
+ * La base des ventes (SQLite, un seul fichier au-dessus du dossier du site). Avec plus de 130 magasins sur un an,
+ * le nombre d'opérations se compte en centaines de milliers : une base indexée retrouve un paiement ou additionne
+ * un mois sans relire tout l'historique. $creer = true la crée au premier événement Stripe ; sinon une base
+ * absente rend null (« ventes pas encore ouvertes »).
+ */
+function izr_ventes_base(bool $creer = false): ?PDO
 {
-    $quand = $quand ?? new DateTimeImmutable('now', new DateTimeZone(IZR_FUSEAU_DAFFICHAGE));
-    $f = @fopen(izr_fichier_ventes(), 'c+');
-    if ($f === false || !flock($f, LOCK_EX)) {
-        if ($f !== false) {
-            fclose($f);
-        }
-        izr_alerte('ventes-journal', 'Le journal des ventes n\'a pas pu être ouvert : l\'événement Stripe ' . $evenement . ' n\'est pas enregistré, Stripe le renverra.');
-        throw new RuntimeException('journal des ventes indisponible');
+    static $base = null;
+    if ($base instanceof PDO) {
+        return $base;
+    }
+    $fichier = izr_fichier_ventes();
+    if (!$creer && !is_file($fichier)) {
+        return null;
+    }
+    if (!extension_loaded('pdo_sqlite')) {
+        izr_alerte('ventes-base', 'L\'hébergement ne propose pas SQLite : les ventes de forfaits ne peuvent pas être enregistrées.');
+        throw new RuntimeException('base des ventes indisponible');
     }
     try {
-        while (($ligne = fgetcsv($f, 0, ';', '"', '')) !== false) {
-            if (($ligne[2] ?? '') === $evenement && ($ligne[1] ?? '') === $type) {
-                return false;
+        $pdo = new PDO('sqlite:' . $fichier, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC, PDO::ATTR_TIMEOUT => 8]);
+        $pdo->exec('PRAGMA busy_timeout = 8000');
+        $pdo->exec('PRAGMA synchronous = FULL');
+        $pdo->exec('CREATE TABLE IF NOT EXISTS ventes (n INTEGER PRIMARY KEY, instant TEXT NOT NULL, jour TEXT NOT NULL, type TEXT NOT NULL, evenement TEXT NOT NULL,
+            abonnement TEXT NOT NULL, formule TEXT NOT NULL, montant INTEGER NOT NULL, commission INTEGER NOT NULL, reference TEXT NOT NULL, de INTEGER, UNIQUE (evenement, type))');
+        $pdo->exec('CREATE INDEX IF NOT EXISTS ventes_jour ON ventes (jour)');
+        $pdo->exec('CREATE INDEX IF NOT EXISTS ventes_abonnement ON ventes (abonnement)');
+        $pdo->exec('CREATE INDEX IF NOT EXISTS ventes_de ON ventes (de)');
+        // Un abonnement appartient au magasin de sa souscription, quel que soit l'ordre d'arrivée des événements.
+        $pdo->exec('CREATE TABLE IF NOT EXISTS abonnements (abonnement TEXT PRIMARY KEY, magasin TEXT, formule TEXT NOT NULL DEFAULT \'\') WITHOUT ROWID');
+        // Chaque morceau de référence d'un paiement (facture, paiement, débit) mène à sa ligne : c'est ainsi qu'un remboursement retrouve sa vente.
+        $pdo->exec('CREATE TABLE IF NOT EXISTS refs (ref TEXT PRIMARY KEY, paiement INTEGER NOT NULL) WITHOUT ROWID');
+        @chmod($fichier, 0600);
+    } catch (PDOException $e) {
+        izr_alerte('ventes-base', 'La base des ventes n\'a pas pu être ouverte : les événements Stripe ne sont pas enregistrés, Stripe les renverra.');
+        throw new RuntimeException('base des ventes indisponible');
+    }
+    return $base = $pdo;
+}
+
+/** La ligne de paiement que désignent ces morceaux de référence : ['n' => …, 'abonnement' => …], ou null. */
+function izr_vente_paiement(PDO $pdo, array $morceaux): ?array
+{
+    $morceaux = array_values(array_filter($morceaux, fn ($m): bool => is_string($m) && $m !== ''));
+    if (!$morceaux) {
+        return null;
+    }
+    $q = $pdo->prepare('SELECT v.n, v.abonnement FROM refs r JOIN ventes v ON v.n = r.paiement WHERE r.ref IN (' . implode(',', array_fill(0, count($morceaux), '?')) . ') LIMIT 1');
+    $q->execute($morceaux);
+    $l = $q->fetch();
+    return $l === false ? null : ['n' => (int) $l['n'], 'abonnement' => (string) $l['abonnement']];
+}
+
+/**
+ * Enregistre une opération. Rend false si l'événement y figure déjà (Stripe renvoie parfois deux fois le même).
+ * $cumul = true (remboursement) : $montant est le CUMUL remboursé sur le paiement ; seul ce qui dépasse les
+ * remboursements déjà notés est enregistré, dans la même transaction (deux appels simultanés ne comptent pas double).
+ * Lève RuntimeException si la base ne peut pas être écrite, ou 'paiement inconnu' si un remboursement ne retrouve pas sa vente.
+ */
+function izr_vente_noter(string $type, string $evenement, string $abonnement, string $magasin, string $formule, int $montant, string $reference, ?DateTimeImmutable $quand = null, bool $cumul = false): bool
+{
+    $quand = $quand ?? new DateTimeImmutable('now', new DateTimeZone(IZR_FUSEAU_DAFFICHAGE));
+    $propre = fn (string $v): string => (string) preg_replace('/[^A-Za-z0-9_|.-]/', '', $v);
+    [$type, $evenement, $abonnement, $magasin, $formule, $reference] = array_map($propre, [$type, $evenement, $abonnement, $magasin, $formule, $reference]);
+    $pdo = izr_ventes_base(true);
+    try {
+        $pdo->exec('BEGIN IMMEDIATE');
+        $de = null;
+        if ($type === 'remboursement') {
+            $paiement = izr_vente_paiement($pdo, explode('|', $reference));
+            if ($paiement === null) {
+                $pdo->exec('ROLLBACK');
+                throw new DomainException('paiement inconnu');
+            }
+            $de = $paiement['n'];
+            $abonnement = $paiement['abonnement'];
+            if ($cumul) {
+                $q = $pdo->prepare('SELECT COALESCE(SUM(montant), 0) FROM ventes WHERE type = \'remboursement\' AND de = ?');
+                $q->execute([$de]);
+                $montant -= (int) $q->fetchColumn();
+                if ($montant <= 0) {
+                    $pdo->exec('ROLLBACK');
+                    return false;
+                }
             }
         }
-        fseek($f, 0, SEEK_END);
-        $propre = fn (string $v): string => preg_replace('/[^A-Za-z0-9_|.-]/', '', $v);
-        if (fputcsv($f, [$quand->format('Y-m-d\TH:i:sP'), $propre($type), $propre($evenement), $propre($abonnement), $propre($magasin), $propre($formule), $montant, $propre($reference)], ';', '"', '') === false || !fflush($f)) {
-            izr_alerte('ventes-journal', 'Le journal des ventes n\'a pas pu être écrit : l\'événement Stripe ' . $evenement . ' n\'est pas enregistré, Stripe le renverra.');
-            throw new RuntimeException('journal des ventes non écrit');
+        $commission = $type === 'paiement' ? izr_commission($montant) : ($type === 'remboursement' ? -izr_commission($montant) : 0);
+        $q = $pdo->prepare('INSERT OR IGNORE INTO ventes (instant, jour, type, evenement, abonnement, formule, montant, commission, reference, de) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+        $q->execute([$quand->format('Y-m-d\TH:i:sP'), $quand->format('Y-m-d'), $type, $evenement, $abonnement, $formule, $montant, $commission, $reference, $de]);
+        if ($q->rowCount() === 0) {
+            $pdo->exec('ROLLBACK');
+            return false;
         }
+        $n = (int) $pdo->lastInsertId();
+        if ($abonnement !== '' && $type !== 'remboursement') {
+            $pdo->prepare('INSERT OR IGNORE INTO abonnements (abonnement, magasin, formule) VALUES (?, NULL, \'\')')->execute([$abonnement]);
+            if ($type === 'souscription') {
+                $pdo->prepare('UPDATE abonnements SET magasin = ? WHERE abonnement = ?')->execute([$magasin, $abonnement]);
+            }
+            if ($formule !== '') {
+                $pdo->prepare('UPDATE abonnements SET formule = ? WHERE abonnement = ?')->execute([$formule, $abonnement]);
+            }
+        }
+        if ($type === 'paiement') {
+            $r = $pdo->prepare('INSERT OR IGNORE INTO refs (ref, paiement) VALUES (?, ?)');
+            foreach (array_filter(explode('|', $reference)) as $morceau) {
+                $r->execute([$morceau, $n]);
+            }
+        }
+        $pdo->exec('COMMIT');
         return true;
-    } finally {
-        flock($f, LOCK_UN);
-        fclose($f);
+    } catch (PDOException $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->exec('ROLLBACK');
+        }
+        izr_alerte('ventes-base', 'La base des ventes n\'a pas pu être écrite : l\'événement Stripe ' . $evenement . ' n\'est pas enregistré, Stripe le renverra.');
+        throw new RuntimeException('base des ventes non écrite');
     }
 }
 
-/** Toutes les lignes du journal, dans l'ordre d'arrivée. */
-function izr_ventes_lire(): array
+/** Vrai dès qu'une première opération est enregistrée. */
+function izr_ventes_ouvertes(): bool
 {
-    $lignes = [];
-    $f = @fopen(izr_fichier_ventes(), 'r');
-    if ($f === false) {
-        return $lignes;
+    try {
+        $pdo = izr_ventes_base();
+        return $pdo !== null && $pdo->query('SELECT 1 FROM ventes LIMIT 1')->fetchColumn() !== false;
+    } catch (RuntimeException | PDOException $e) {
+        return false;
     }
-    flock($f, LOCK_SH);
-    while (($l = fgetcsv($f, 0, ';', '"', '')) !== false) {
-        if (count($l) >= 8) {
-            $lignes[] = ['date' => substr((string) $l[0], 0, 10), 'type' => $l[1], 'abonnement' => $l[3], 'magasin' => $l[4], 'formule' => $l[5], 'montant' => (int) $l[6], 'reference' => $l[7]];
-        }
-    }
-    flock($f, LOCK_UN);
-    fclose($f);
-    return $lignes;
 }
 
 /** La commission d'un montant encaissé, en centimes, arrondie au centime le plus proche. */
@@ -98,37 +180,19 @@ function izr_commission(int $centimes): int
  * Le bilan des ventes entre deux jours inclus ('Y-m-d'), pour les magasins donnés.
  * Rend ['magasins' => [id => [forfaits, mensuel, annuel, encaisse, rembourse, commission, resiliations]], 'total' => idem,
  *       'sans_magasin' => idem (ventes sans QR code reconnu, jamais attribuées à un magasin), 'ouvert' => bool].
- * La commission s'additionne paiement par paiement et se retire remboursement par remboursement : une période
- * peut donc porter le remboursement d'une vente d'une période précédente, et afficher une commission négative.
+ * La commission est figée à chaque paiement et retirée à chaque remboursement : une période peut donc porter le
+ * remboursement d'une vente d'une période précédente, et afficher une commission négative.
  */
 function izr_ventes_bilan(array $ids, string $du, string $au): array
 {
     $vide = ['forfaits' => 0, 'mensuel' => 0, 'annuel' => 0, 'encaisse' => 0, 'rembourse' => 0, 'commission' => 0, 'resiliations' => 0];
     $bilan = ['magasins' => [], 'total' => $vide, 'sans_magasin' => $vide, 'ouvert' => false];
-    $lignes = izr_ventes_lire();
-    if (!$lignes) {
+    if (!izr_ventes_ouvertes()) {
         return $bilan;
     }
     $bilan['ouvert'] = true;
     $permis = array_flip($ids);
     $annuaire = izr_annuaire();
-    // Un abonnement appartient au magasin de sa souscription, quel que soit l'ordre d'arrivée des événements.
-    $magasinDe = [];
-    $formuleDe = [];
-    $abonnementDe = []; // morceau de référence (facture, paiement, débit) -> abonnement, pour retrouver un remboursement
-    foreach ($lignes as $l) {
-        if ($l['type'] === 'souscription') {
-            $magasinDe[$l['abonnement']] = isset($annuaire[$l['magasin']]) && $annuaire[$l['magasin']]['type'] === 'magasin' ? $l['magasin'] : '';
-        }
-        if ($l['formule'] !== '' && $l['abonnement'] !== '') {
-            $formuleDe[$l['abonnement']] = $l['formule'];
-        }
-        if ($l['type'] === 'paiement') {
-            foreach (array_filter(explode('|', $l['reference'])) as $r) {
-                $abonnementDe[$r] = $l['abonnement'];
-            }
-        }
-    }
     $ajouter = function (string $magasin, string $cle, int $v) use (&$bilan, $permis, $vide): void {
         if ($magasin === '') {
             $bilan['sans_magasin'][$cle] += $v;
@@ -141,34 +205,24 @@ function izr_ventes_bilan(array $ids, string $du, string $au): array
         $bilan['magasins'][$magasin][$cle] += $v;
         $bilan['total'][$cle] += $v;
     };
-    foreach ($lignes as $l) {
-        if ($l['date'] < $du || $l['date'] > $au) {
-            continue;
-        }
-        $abonnement = $l['abonnement'];
-        if ($l['type'] === 'remboursement' && $abonnement === '') {
-            foreach (array_filter(explode('|', $l['reference'])) as $r) {
-                if (isset($abonnementDe[$r])) {
-                    $abonnement = $abonnementDe[$r];
-                    break;
-                }
-            }
-        }
-        $magasin = $magasinDe[$abonnement] ?? '';
+    $q = izr_ventes_base()->prepare('SELECT COALESCE(a.magasin, \'\') AS magasin, v.type, COALESCE(a.formule, \'\') AS formule, COUNT(*) AS nombre, SUM(v.montant) AS montant, SUM(v.commission) AS commission
+        FROM ventes v LEFT JOIN abonnements a ON a.abonnement = v.abonnement WHERE v.jour BETWEEN ? AND ? GROUP BY 1, 2, 3');
+    $q->execute([$du, $au]);
+    foreach ($q as $l) {
+        $magasin = isset($annuaire[$l['magasin']]) && $annuaire[$l['magasin']]['type'] === 'magasin' ? $l['magasin'] : '';
         if ($l['type'] === 'souscription') {
-            $ajouter($magasin, 'forfaits', 1);
-            $formule = $formuleDe[$abonnement] ?? '';
-            if (isset(IZR_FORMULES[$formule])) {
-                $ajouter($magasin, $formule, 1);
+            $ajouter($magasin, 'forfaits', (int) $l['nombre']);
+            if (isset(IZR_FORMULES[$l['formule']])) {
+                $ajouter($magasin, $l['formule'], (int) $l['nombre']);
             }
         } elseif ($l['type'] === 'paiement') {
-            $ajouter($magasin, 'encaisse', $l['montant']);
-            $ajouter($magasin, 'commission', izr_commission($l['montant'])); // 18,00 € sur 59,99 €, 2,10 € sur 6,99 €
+            $ajouter($magasin, 'encaisse', (int) $l['montant']);
+            $ajouter($magasin, 'commission', (int) $l['commission']); // 18,00 € sur 59,99 €, 2,10 € sur 6,99 €
         } elseif ($l['type'] === 'remboursement') {
-            $ajouter($magasin, 'rembourse', $l['montant']);
-            $ajouter($magasin, 'commission', -izr_commission($l['montant']));
+            $ajouter($magasin, 'rembourse', (int) $l['montant']);
+            $ajouter($magasin, 'commission', (int) $l['commission']);
         } elseif ($l['type'] === 'resiliation') {
-            $ajouter($magasin, 'resiliations', 1);
+            $ajouter($magasin, 'resiliations', (int) $l['nombre']);
         }
     }
     // La commission se calcule paiement par paiement : le total est donc la somme exacte des lignes du relevé.
@@ -245,57 +299,31 @@ function izr_ventes_exporter(array $ids, int $periode, string $nomFichier): void
 
 /* ───────────────────────── Relevés de commission (justificatifs) ───────────────────────── */
 
+/** Au-delà, le détail opération par opération ne tient plus dans une pièce jointe : le relevé joint le récapitulatif par magasin. */
+const IZR_RELEVE_LIGNES_MAX = 20000;
 const IZR_MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 
 /**
  * Le détail des opérations entre deux jours inclus, pour les magasins donnés : une ligne par opération, avec le
  * magasin retrouvé, la référence Stripe de la facture et la commission de la ligne (négative pour un remboursement).
  */
-function izr_ventes_lignes(array $ids, string $du, string $au): array
+function izr_ventes_lignes(array $ids, string $du, string $au, int $limite = IZR_RELEVE_LIGNES_MAX): array
 {
-    $permis = array_flip($ids);
-    $annuaire = izr_annuaire();
-    $toutes = izr_ventes_lire();
-    $magasinDe = [];
-    $formuleDe = [];
-    $abonnementDe = [];
-    foreach ($toutes as $l) {
-        if ($l['type'] === 'souscription') {
-            $magasinDe[$l['abonnement']] = isset($annuaire[$l['magasin']]) && $annuaire[$l['magasin']]['type'] === 'magasin' ? $l['magasin'] : '';
-        }
-        if ($l['formule'] !== '' && $l['abonnement'] !== '') {
-            $formuleDe[$l['abonnement']] = $l['formule'];
-        }
-        if ($l['type'] === 'paiement') {
-            foreach (array_filter(explode('|', $l['reference'])) as $r) {
-                $abonnementDe[$r] = $l['abonnement'];
-            }
-        }
+    $ids = array_values($ids);
+    if (!$ids || !izr_ventes_ouvertes()) {
+        return [];
     }
     $libelles = ['souscription' => 'Forfait pris', 'paiement' => 'Paiement encaissé', 'remboursement' => 'Remboursement ou litige', 'resiliation' => 'Résiliation'];
+    $q = izr_ventes_base()->prepare('SELECT v.jour, v.type, v.abonnement, v.montant, v.commission, v.reference, a.magasin, a.formule
+        FROM ventes v JOIN abonnements a ON a.abonnement = v.abonnement
+        WHERE v.jour BETWEEN ? AND ? AND a.magasin IN (' . implode(',', array_fill(0, count($ids), '?')) . ') ORDER BY v.jour, v.n LIMIT ' . ($limite + 1));
+    $q->execute(array_merge([$du, $au], $ids));
     $lignes = [];
-    foreach ($toutes as $l) {
-        if ($l['date'] < $du || $l['date'] > $au) {
-            continue;
-        }
-        $abonnement = $l['abonnement'];
-        if ($abonnement === '') {
-            foreach (array_filter(explode('|', $l['reference'])) as $r) {
-                if (isset($abonnementDe[$r])) {
-                    $abonnement = $abonnementDe[$r];
-                    break;
-                }
-            }
-        }
-        $magasin = $magasinDe[$abonnement] ?? '';
-        if ($magasin === '' || !isset($permis[$magasin])) {
-            continue;
-        }
+    foreach ($q as $l) {
         $signe = $l['type'] === 'remboursement' ? -1 : ($l['type'] === 'paiement' ? 1 : 0);
-        $lignes[] = ['date' => $l['date'], 'magasin' => $magasin, 'operation' => $libelles[$l['type']] ?? $l['type'], 'formule' => IZR_FORMULES[$formuleDe[$abonnement] ?? ''] ?? '',
-            'abonnement' => $abonnement, 'reference' => explode('|', $l['reference'])[0], 'montant' => $signe * $l['montant'], 'commission' => $signe * izr_commission($l['montant'])];
+        $lignes[] = ['date' => $l['jour'], 'magasin' => $l['magasin'], 'operation' => $libelles[$l['type']] ?? $l['type'], 'formule' => IZR_FORMULES[$l['formule']] ?? '',
+            'abonnement' => $l['abonnement'], 'reference' => explode('|', $l['reference'])[0], 'montant' => $signe * (int) $l['montant'], 'commission' => $signe === 0 ? 0 : (int) $l['commission']];
     }
-    usort($lignes, fn (array $x, array $y): int => strcmp($x['date'], $y['date']));
     return $lignes;
 }
 
@@ -342,15 +370,26 @@ function izr_releve_composer(string $qui, string $cle): array
         }
         $texte .= "\n";
     }
-    $texte .= "Le fichier joint détaille chaque opération, avec la référence de la facture Stripe : il s'ouvre dans Excel.\n"
-        . "Ce relevé est établi automatiquement à partir des paiements reçus. Il sert de justificatif du calcul de la commission ; ce n'est pas une facture.\n";
     $nombre = fn (int $centimes): string => number_format($centimes / 100, 2, ',', '');
-    $csv = "\u{FEFF}" . 'Relevé;Date;Enseigne;Magasin;Opération;Formule;Référence Stripe;Abonnement;Montant TTC (€);Commission (€)' . "\r\n";
-    foreach ($lignes as $l) {
-        $csv .= implode(';', [$numero, DateTimeImmutable::createFromFormat('Y-m-d', $l['date'])->format('d/m/Y'), $annuaire[$l['magasin']]['enseigne'], $annuaire[$l['magasin']]['nom'],
-            $l['operation'], $l['formule'], $l['reference'], $l['abonnement'], $nombre($l['montant']), $nombre($l['commission'])]) . "\r\n";
+    $detail = count($lignes) <= IZR_RELEVE_LIGNES_MAX;
+    if ($detail) {
+        $texte .= "Le fichier joint détaille chaque opération, avec la référence de la facture Stripe : il s'ouvre dans Excel.\n";
+        $csv = "\u{FEFF}" . 'Relevé;Date;Enseigne;Magasin;Opération;Formule;Référence Stripe;Abonnement;Montant TTC (€);Commission (€)' . "\r\n";
+        foreach ($lignes as $l) {
+            $csv .= implode(';', [$numero, DateTimeImmutable::createFromFormat('Y-m-d', $l['date'])->format('d/m/Y'), $annuaire[$l['magasin']]['enseigne'], $annuaire[$l['magasin']]['nom'],
+                $l['operation'], $l['formule'], $l['reference'], $l['abonnement'], $nombre($l['montant']), $nombre($l['commission'])]) . "\r\n";
+        }
+        $csv .= implode(';', [$numero, '', '', 'TOTAL', '', '', '', '', $nombre($t['encaisse'] - $t['rembourse']), $nombre($t['commission'])]) . "\r\n";
+    } else {
+        $texte .= "La période compte plus de " . number_format(IZR_RELEVE_LIGNES_MAX, 0, ',', ' ') . " opérations : le fichier joint donne le récapitulatif par magasin. Le détail opération par opération figure dans le relevé de chaque magasin.\n";
+        $csv = "\u{FEFF}" . 'Relevé;Enseigne;Magasin;Forfaits pris;Mensuels;Annuels;Encaissé TTC (€);Remboursé (€);Encaissé net (€);Commission (€);Résiliations' . "\r\n";
+        foreach ($b['magasins'] as $id => $m) {
+            $csv .= implode(';', [$numero, $annuaire[$id]['enseigne'], $annuaire[$id]['nom'], $m['forfaits'], $m['mensuel'], $m['annuel'], $nombre($m['encaisse']), $nombre($m['rembourse']),
+                $nombre($m['encaisse'] - $m['rembourse']), $nombre($m['commission']), $m['resiliations']]) . "\r\n";
+        }
+        $csv .= implode(';', [$numero, '', 'TOTAL', $t['forfaits'], $t['mensuel'], $t['annuel'], $nombre($t['encaisse']), $nombre($t['rembourse']), $nombre($t['encaisse'] - $t['rembourse']), $nombre($t['commission']), $t['resiliations']]) . "\r\n";
     }
-    $csv .= implode(';', [$numero, '', '', 'TOTAL', '', '', '', '', $nombre($t['encaisse'] - $t['rembourse']), $nombre($t['commission'])]) . "\r\n";
+    $texte .= "Ce relevé est établi automatiquement à partir des paiements reçus. Il sert de justificatif du calcul de la commission ; ce n'est pas une facture.\n";
     $objet = 'IZEN RIDE : relevé de commission de ' . $periode . ' (' . $nom . ')';
     return [$objet, $texte, [['nom' => strtolower($numero) . '.csv', 'type' => 'text/csv; charset=UTF-8', 'contenu' => $csv]], $t, count($lignes)];
 }
@@ -364,7 +403,7 @@ function izr_releve_composer(string $qui, string $cle): array
  */
 function izr_releves_envoyer(DateTimeImmutable $maintenant, int $plafond = 40, bool $essai = false): int
 {
-    if (!is_file(izr_fichier_ventes())) {
+    if (!izr_ventes_ouvertes()) {
         return 0; // les ventes ne sont pas ouvertes : rien à justifier
     }
     $jour = (int) $maintenant->format('j');
@@ -413,6 +452,11 @@ function izr_releves_envoyer(DateTimeImmutable $maintenant, int $plafond = 40, b
             if ($essai || izr_courriel($email, $objet, $texte, $pieces)) {
                 $faits[] = $qui;
                 $partis++;
+                if (!$essai) {
+                    // Écrit après CHAQUE envoi : un passage interrompu (délai dépassé) ne renvoie pas deux fois le même relevé.
+                    $etat[$cle] = $faits;
+                    @file_put_contents($fichier, json_encode($etat), LOCK_EX);
+                }
             } else {
                 izr_alerte('releve-commission', 'Le relevé de commission ' . $cle . ' n\'a pas pu être envoyé à ' . $qui . '. Il sera retenté au prochain passage.');
             }
