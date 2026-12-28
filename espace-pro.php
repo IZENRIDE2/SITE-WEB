@@ -276,6 +276,9 @@ if ($connecte || $partenaire !== null) {
     if ($izrPerimetre !== null && $_SERVER['REQUEST_METHOD'] === 'GET' && ($_GET['export'] ?? '') === 'scans') {
         izr_tb_exporter($izrPerimetre[1], izr_tb_periode($_GET), 'scans-izenride-' . $izrPerimetre[0]);
     }
+    if ($izrPerimetre !== null && $_SERVER['REQUEST_METHOD'] === 'GET' && ($_GET['export'] ?? '') === 'commissions') {
+        izr_ventes_exporter($izrPerimetre[1], izr_tb_periode($_GET), 'commissions-izenride-' . $izrPerimetre[0]);
+    }
     $izrIdPartenaire = $partenaire;
     $izrCompte = $partenaire !== null ? (izr_comptes_lire()[$partenaire] ?? []) : [];
     if ($izrVue === 'comptes' && $_SERVER['REQUEST_METHOD'] === 'POST') {
