@@ -13,7 +13,7 @@ if (!defined('IZR_PRO')) { http_response_code(404); exit; }
 const IZR_TB_PERIODES = [7 => '7 jours', 28 => '4 semaines', 84 => '12 semaines', 0 => 'Depuis le début'];
 const IZR_TB_MOIS = ['', 'janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const IZR_TB_JOURS = ['', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
-const IZR_TB_QR = ['2027-01-01', '2028-01-01']; // validité des QR codes 2027, cf. qr.php
+const IZR_TB_QR = ['2026-12-29', '2028-01-01']; // validité des QR codes 2027, cf. qr.php
 
 function izr_tb_periode(array $get): int
 {
