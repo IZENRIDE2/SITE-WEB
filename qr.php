@@ -133,7 +133,7 @@ if ($etat !== 'valide') {
       </div>
 <?php endforeach; ?>
     </div>
-    <p class="qr-note">Paiement sécurisé par Stripe. Créez ensuite votre compte dans l'application avec la même adresse e-mail : votre Premium y est rattaché. <a href="/cgv.html">Conditions générales de vente</a>.</p>
+    <p class="qr-note">Paiement sécurisé par Stripe. Créez ensuite votre compte dans l'application avec la même adresse e-mail : votre Premium y est rattaché. <a href="/conditions-magasins-partenaires.html">Conditions de vente en magasin partenaire</a>.</p>
     <p class="qr-note">Déjà abonné ? <a href="<?= IZR_QR_ESPACE_CLIENT ?>" rel="noopener">Gérer ou résilier mon abonnement</a> : résiliation en ligne, moyen de paiement et factures.</p>
     <p class="qr-note"><a href="/#telecharger">Télécharger l'application sans forfait</a></p>
 <?php else : ?>
