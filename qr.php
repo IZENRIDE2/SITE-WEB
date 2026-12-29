@@ -21,10 +21,10 @@ const IZR_QR_CAMPAGNES = ['2027' => ['2026-12-29', '2028-01-02']];
  * Le magasin est transmis à Stripe par client_reference_id : chaque vente porte l'identifiant du QR code scanné.
  */
 const IZR_QR_FORFAITS = [
-    'mensuel' => ['nom' => 'Mensuel', 'prix' => '6,99 €', 'periode' => 'par mois', 'lien' => 'https://buy.stripe.com/3cIbIUcET3Ty5h4aT75J600',
-        'detail' => '7 jours d\'essai gratuits, puis 6,99 € TTC par mois. Reconduit chaque mois, résiliable à tout moment.'],
-    'annuel' => ['nom' => 'Annuel', 'prix' => '59,99 €', 'periode' => 'par an', 'lien' => 'https://buy.stripe.com/aFa14g34jbm09xk4uJ5J601',
-        'detail' => 'Prix partenaire, au lieu de 79,99 €. 59,99 € TTC par an, reconduit chaque année, résiliable à tout moment.'],
+    'mensuel' => ['nom' => 'Mensuel', 'officiel' => '9,99 €', 'remise' => '-30 %', 'prix' => '6,99 €', 'periode' => 'par mois', 'lien' => 'https://buy.stripe.com/3cIbIUcET3Ty5h4aT75J600',
+        'detail' => '7 jours d\'essai gratuits, puis 6,99 € TTC par mois au lieu de 9,99 €. Reconduit chaque mois, résiliable à tout moment.'],
+    'annuel' => ['nom' => 'Annuel', 'officiel' => '79,99 €', 'remise' => '-25 %', 'prix' => '59,99 €', 'periode' => 'par an', 'lien' => 'https://buy.stripe.com/aFa14g34jbm09xk4uJ5J601',
+        'detail' => '59,99 € TTC par an au lieu de 79,99 €. Reconduit chaque année, résiliable à tout moment.'],
 ];
 
 header('Cache-Control: no-store');
@@ -84,6 +84,10 @@ if ($etat !== 'valide') {
 .qr-forfaits{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;text-align:left}
 .qr-forfait{display:flex;flex-direction:column;gap:8px;padding:20px;border:1px solid var(--line);border-radius:16px;background:var(--deck)}
 .qr-forfait h2{margin:0;font-size:1.1rem;font-weight:600}
+.qr-officiel{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px;color:var(--mute)}
+.qr-officiel s{font-size:1.15rem}
+.qr-remise{padding:2px 8px;border:1px solid var(--line);border-radius:8px;font-size:.85rem;font-weight:600;color:var(--ink)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .qr-prix{margin:0;color:var(--mute)}
 .qr-prix b{font-size:2rem;font-weight:700;color:var(--ink)}
 .qr-detail{margin:0 0 8px;font-size:.95rem;color:var(--mute);flex:1}
@@ -118,7 +122,8 @@ if ($etat !== 'valide') {
 <?php foreach (IZR_QR_FORFAITS as $forfait) : ?>
       <div class="qr-forfait">
         <h2><?= $forfait['nom'] ?></h2>
-        <p class="qr-prix"><b><?= $forfait['prix'] ?></b> <?= $forfait['periode'] ?></p>
+        <p class="qr-officiel"><span class="sr-only">Tarif officiel : </span><s><?= $forfait['officiel'] ?></s> <span class="qr-remise">Remise partenaire <?= $forfait['remise'] ?></span></p>
+        <p class="qr-prix"><span class="sr-only">Prix chez votre magasin partenaire : </span><b><?= $forfait['prix'] ?></b> <?= $forfait['periode'] ?></p>
         <p class="qr-detail"><?= $forfait['detail'] ?></p>
         <a class="btn btn-primary" href="<?= htmlspecialchars($forfait['lien'] . (strpos($forfait['lien'], '?') === false ? '?' : '&') . 'client_reference_id=' . rawurlencode($id) . '&locale=fr', ENT_QUOTES, 'UTF-8') ?>" rel="noopener">Choisir le forfait <?= mb_strtolower($forfait['nom']) ?></a>
       </div>
