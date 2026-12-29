@@ -15,6 +15,8 @@
 declare(strict_types=1);
 
 define('IZR_PRO', true);
+// Transitoire : true tant que l'application n'accorde pas le Premium d'elle-même après un paiement en magasin.
+const IZR_PREMIUM_A_LA_MAIN = true;
 require __DIR__ . '/espace-pro-lib.php';
 require_once __DIR__ . '/espace-pro-ventes.php';
 
@@ -95,7 +97,20 @@ try {
                 $magasin = '';
             }
             $formule = (string) ($o['metadata']['formule'] ?? '');
-            izr_vente_noter('souscription', $id, $abonnement, $magasin, isset(IZR_FORMULES[$formule]) ? $formule : '', 0, '', $quand);
+            $nouvelle = izr_vente_noter('souscription', $id, $abonnement, $magasin, isset(IZR_FORMULES[$formule]) ? $formule : '', 0, '', $quand);
+            if ($nouvelle && IZR_PREMIUM_A_LA_MAIN) {
+                // Transitoire : tant que l'application n'accorde pas le Premium d'elle-même à l'adresse e-mail du paiement,
+                // la direction est prévenue de CHAQUE vente pour l'activer à la main. Aucune donnée du client ne transite ici :
+                // son adresse e-mail se lit dans Stripe, à partir du numéro d'abonnement.
+                izr_courriel(IZR_ALERTE_A, 'Forfait Premium à activer : ' . ($a['nom'] ?? 'sans magasin') . ' (' . (IZR_FORMULES[$formule] ?? 'formule inconnue') . ')',
+                    "Bonjour,\n\nUn client vient de prendre un forfait IZEN RIDE Premium par le QR code d'un magasin.\n\n"
+                    . 'Magasin : ' . ($a['nom'] ?? 'non reconnu') . "\n"
+                    . 'Formule : ' . (IZR_FORMULES[$formule] ?? 'inconnue') . "\n"
+                    . 'Abonnement Stripe : ' . $abonnement . "\n"
+                    . 'Quand : ' . $quand->format('d/m/Y à H:i') . " (heure de Paris)\n\n"
+                    . "À faire : ouvrez cet abonnement dans Stripe pour lire l'adresse e-mail du client, puis activez son Premium depuis le back-office de l'équipe.\n"
+                    . "Ce message est envoyé à chaque vente tant que l'activation automatique n'est pas en place dans l'application.\n");
+            }
             break;
 
         case 'invoice.paid':
