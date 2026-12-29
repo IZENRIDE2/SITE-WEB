@@ -27,6 +27,10 @@ const IZR_QR_FORFAITS = [
         'detail' => '59,99 € TTC par an au lieu de 79,99 €. Reconduit chaque année, résiliable à tout moment.'],
 ];
 
+// L'espace client Stripe : le client y saisit son adresse e-mail et reçoit un lien pour résilier en ligne,
+// changer de carte ou retrouver ses factures. La résiliation prend effet à la fin de la période payée.
+const IZR_QR_ESPACE_CLIENT = 'https://billing.stripe.com/p/login/3cIbIUcET3Ty5h4aT75J600';
+
 header('Cache-Control: no-store');
 header('X-Robots-Tag: noindex, nofollow');
 
@@ -130,6 +134,7 @@ if ($etat !== 'valide') {
 <?php endforeach; ?>
     </div>
     <p class="qr-note">Paiement sécurisé par Stripe. Créez ensuite votre compte dans l'application avec la même adresse e-mail : votre Premium y est rattaché. <a href="/cgv.html">Conditions générales de vente</a>.</p>
+    <p class="qr-note">Déjà abonné ? <a href="<?= IZR_QR_ESPACE_CLIENT ?>" rel="noopener">Gérer ou résilier mon abonnement</a> : résiliation en ligne, moyen de paiement et factures.</p>
     <p class="qr-note"><a href="/#telecharger">Télécharger l'application sans forfait</a></p>
 <?php else : ?>
     <a class="btn btn-primary" href="/#telecharger">Télécharger l'application</a>
