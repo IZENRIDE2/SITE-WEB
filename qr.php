@@ -9,8 +9,9 @@ const IZR_PRO = true;
 require __DIR__ . '/espace-pro-lib.php';
 const IZR_FUSEAU_QR = 'Europe/Paris'; // la validité s'entend à l'heure française, celle des magasins
 // Campagnes : année du QR code => [premier jour, lendemain du dernier jour]
-// Les QR codes 2027 valent du 1er janvier 2027 au 1er janvier 2028 inclus : ils expirent le 2 janvier 2028 à 0 h.
-const IZR_QR_CAMPAGNES = ['2027' => ['2027-01-01', '2028-01-02']];
+// Les QR codes 2027 sont ouverts depuis le 29 décembre 2026 (ouverture anticipée, à la demande de la direction)
+// et valent jusqu'au 1er janvier 2028 inclus : ils expirent le 2 janvier 2028 à 0 h.
+const IZR_QR_CAMPAGNES = ['2027' => ['2026-12-29', '2028-01-02']];
 
 /*
  * Les forfaits Premium proposés après un scan (prix du contrat avec le groupe Maxxess · Moto Axxe).
