@@ -21,9 +21,9 @@ const IZR_QR_CAMPAGNES = ['2027' => ['2026-12-29', '2028-01-02']];
  * Le magasin est transmis à Stripe par client_reference_id : chaque vente porte l'identifiant du QR code scanné.
  */
 const IZR_QR_FORFAITS = [
-    'mensuel' => ['nom' => 'Mensuel', 'prix' => '6,99 €', 'periode' => 'par mois', 'lien' => '',
+    'mensuel' => ['nom' => 'Mensuel', 'prix' => '6,99 €', 'periode' => 'par mois', 'lien' => 'https://buy.stripe.com/3cIbIUcET3Ty5h4aT75J600',
         'detail' => '7 jours d\'essai gratuits, puis 6,99 € TTC par mois. Reconduit chaque mois, résiliable à tout moment.'],
-    'annuel' => ['nom' => 'Annuel', 'prix' => '59,99 €', 'periode' => 'par an', 'lien' => '',
+    'annuel' => ['nom' => 'Annuel', 'prix' => '59,99 €', 'periode' => 'par an', 'lien' => 'https://buy.stripe.com/aFa14g34jbm09xk4uJ5J601',
         'detail' => 'Prix partenaire, au lieu de 79,99 €. 59,99 € TTC par an, reconduit chaque année, résiliable à tout moment.'],
 ];
 
