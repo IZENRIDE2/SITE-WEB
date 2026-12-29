@@ -12,7 +12,8 @@
  */
 declare(strict_types=1);
 
-const IZR_VD_DESTINATAIRE = 'direction@izenride.com';
+const IZR_VD_DESTINATAIRE = 'support@izenride.fr, direction@izenride.com'; // le support reçoit, la direction garde une copie
+const IZR_VD_CONTACT = 'support@izenride.fr'; // l'adresse montrée au public
 /* Expéditeur sur izenride.fr, le domaine rattaché à l'hébergement : le relais d'OVH refuse tout autre domaine
    (« 550 5.7.1 Rejected by policy: From header domain does not align with authenticated domain », mesuré le
    2026-12-10 avec support@izenride.com). Les réponses partent vers le demandeur (Reply-To). */
@@ -90,7 +91,7 @@ if (is_array($d) && isset($d['n'], $d['t']) && (time() - (int) $d['t']) <= IZR_V
 }
 if ($essais['n'] >= IZR_VD_ESSAIS_MAX) {
     izr_vd_page('Trop de demandes', '<p>Plusieurs demandes ont déjà été envoyées depuis cette connexion. Réessayez dans une heure, '
-        . 'ou écrivez-nous à <a href="mailto:' . IZR_VD_DESTINATAIRE . '">' . IZR_VD_DESTINATAIRE . '</a>.</p>', 429);
+        . 'ou écrivez-nous à <a href="mailto:' . IZR_VD_CONTACT . '">' . IZR_VD_CONTACT . '</a>.</p>', 429);
 }
 
 /* Lecture et contrôle des champs */
@@ -153,7 +154,7 @@ $ok = @mail(IZR_VD_DESTINATAIRE, mb_encode_mimeheader($objet, 'UTF-8', 'B', "\r\
 
 if (!$ok) {
     izr_vd_page('Envoi impossible', '<p>Votre demande n\'a pas pu être envoyée. Réessayez dans un instant, ou écrivez-nous à '
-        . '<a href="mailto:' . IZR_VD_DESTINATAIRE . '">' . IZR_VD_DESTINATAIRE . '</a>.</p>', 503);
+        . '<a href="mailto:' . IZR_VD_CONTACT . '">' . IZR_VD_CONTACT . '</a>.</p>', 503);
 }
 
 $essais['n']++;

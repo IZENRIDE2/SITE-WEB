@@ -14,7 +14,9 @@
  */
 if (!defined('IZR_PRO')) { http_response_code(404); exit; }
 
-const IZR_ALERTE_A = 'direction@izenride.com';
+// Tout ce que le site signale (ventes de forfaits, alertes, échéances) arrive sur la boîte du support ;
+// la direction en garde une copie.
+const IZR_ALERTE_A = 'support@izenride.fr, direction@izenride.com';
 const IZR_ALERTE_PAUSE = 21600;       // secondes entre deux e-mails pour une même panne
 const IZR_SAUVEGARDES_JOURS = 35;     // durée de conservation des sauvegardes quotidiennes
 const IZR_FICHIERS_DONNEES = ['espace-pro-scans.json', 'espace-pro-scans-journal.csv', 'espace-pro-ventes.sqlite', 'espace-pro-comptes.json', 'espace-pro-vendeurs.json',
