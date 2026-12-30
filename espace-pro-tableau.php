@@ -598,6 +598,7 @@ function izr_tb_magasin(string $id, array $a, array $get, string $jeton, string 
         . '<p class="tb2-note">L\'affiche tient sur une page A4 ; sa seconde page est la fiche réservée à votre équipe.</p></section>';
     echo '</div></div>';
     izr_tb_ventes([$id], $c, 'magasin');
+    izr_tb_vendeurs([$id], $c, 'magasin', $jeton, $GLOBALS['izrVendeursRetour'] ?? []);
 
     echo '<div class="tb2-grille" id="comparaison">';
     izr_tb_semaine($c, $serie, 'Vos meilleurs jours');
@@ -669,6 +670,7 @@ function izr_tb_enseigne(string $id, array $a, array $get, string $jeton, string
     echo '</div>';
     izr_tb_classement($c, false, 'Classement de vos magasins');
     izr_tb_ventes($ids, $c, 'enseigne');
+    izr_tb_vendeurs($ids, $c, 'enseigne', $jeton, $GLOBALS['izrVendeursRetour'] ?? []);
     izr_tb_supports($ids);
     echo '<div class="tb2-grille">';
     izr_tb_relance($c);
@@ -751,6 +753,7 @@ function izr_tb_direction(array $get, string $jeton, string $erreurObjectif): vo
     echo '</section>';
     izr_tb_classement($c, true, 'Classement des magasins');
     izr_tb_ventes($ids, $c, 'direction');
+    izr_tb_vendeurs($ids, $c, 'direction', $jeton, $GLOBALS['izrVendeursRetour'] ?? []);
     izr_tb_supports($ids);
     $total = max(1, count($annuaire));
     echo '<div class="tb2-grille"><section class="tb2-carte" id="comptes" aria-label="Comptes"><div class="tb2-carte-tete"><h2>État des ' . count($annuaire) . ' comptes</h2><a href="espace-pro.html?vue=comptes">Ouvrir la console</a></div><div class="tb2-lignes">';

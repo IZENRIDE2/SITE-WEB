@@ -273,6 +273,10 @@ if ($connecte || $partenaire !== null) {
             exit;
         }
     }
+    $izrVendeursRetour = [];
+    if ($izrPerimetre !== null && $_SERVER['REQUEST_METHOD'] === 'POST' && str_starts_with((string) ($_POST['action'] ?? ''), 'vendeur_code_')) {
+        $izrVendeursRetour = $jetonOk ? izr_tb_vendeurs_traiter($izrPerimetre[1], $_POST) : ['erreur' => 'La page a expiré. Rechargez-la et réessayez.'];
+    }
     if ($izrPerimetre !== null && $_SERVER['REQUEST_METHOD'] === 'GET' && ($_GET['export'] ?? '') === 'scans') {
         izr_tb_exporter($izrPerimetre[1], izr_tb_periode($_GET), 'scans-izenride-' . $izrPerimetre[0]);
     }

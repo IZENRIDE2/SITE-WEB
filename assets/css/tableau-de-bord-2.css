@@ -177,3 +177,15 @@ a.tb2-afaire-carte:hover,a.tb2-afaire-carte:focus-visible{border-color:var(--sig
   .tb2-outils,.tb2-periodes{width:100%}
   .tb2-periodes a{flex:1 1 auto;justify-content:center}
 }
+
+/* Vendeurs en magasin : codes vendeurs (2026-12-30) */
+.tb2-ajout{display:grid;gap:8px;max-width:460px;margin-top:20px;padding-top:20px;border-top:1px solid #1E2129}
+.tb2-ajout h3{margin:0 0 4px;font-size:16px;font-weight:600}
+.tb2-ajout label{font-size:14px;color:var(--tb-doux)}
+.tb2-ajout input,.tb2-ajout select{min-height:44px;padding:0 12px;border:1px solid #2A2E38;border-radius:10px;background:#000;color:var(--ink);font:inherit}
+.tb2-ajout input:focus-visible,.tb2-ajout select:focus-visible{outline:2px solid var(--glow);outline-offset:3px}
+.tb2-ajout .tb2-btn{margin-top:8px;border-color:#E6E9EF}
+.tb2-ligne-form{display:flex;flex-wrap:wrap;gap:8px;margin:0}
+.tb2-ligne-form .tb2-btn{min-height:44px;padding:0 12px;font-size:14px}
+.tb2-alerte{color:#FF8A8A}
+.tb2 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:15px;letter-spacing:.08em;color:var(--ink)}

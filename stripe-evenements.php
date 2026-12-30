@@ -90,14 +90,21 @@ try {
             if (($o['mode'] ?? '') !== 'subscription' || $abonnement === '') {
                 $repondre(200, 'sans abonnement');
             }
-            $magasin = strtolower((string) ($o['client_reference_id'] ?? ''));
+            // La référence du paiement vaut « magasin » ou « magasin__CODE » quand le client a saisi un code vendeur (qr.php).
+            $morceaux = explode('__', (string) ($o['client_reference_id'] ?? ''), 2);
+            $magasin = strtolower($morceaux[0]);
+            $vendeur = izr_code_vendeur_propre($morceaux[1] ?? '');
             $a = izr_annuaire()[$magasin] ?? null;
             if ($a === null || $a['type'] !== 'magasin') {
                 izr_alerte('vente-sans-magasin', 'Un forfait a été pris sans QR code de magasin reconnu (abonnement ' . $abonnement . ') : aucune commission ne lui est attribuée.');
                 $magasin = '';
             }
+            // Un code vendeur ne vaut que dans son magasin : contrôlé une seconde fois ici, la référence pouvant être réécrite à la main.
+            if ($vendeur !== '' && ($magasin === '' || !izr_code_vendeur_valide($vendeur, $magasin))) {
+                $vendeur = '';
+            }
             $formule = (string) ($o['metadata']['formule'] ?? '');
-            $nouvelle = izr_vente_noter('souscription', $id, $abonnement, $magasin, isset(IZR_FORMULES[$formule]) ? $formule : '', 0, '', $quand);
+            $nouvelle = izr_vente_noter('souscription', $id, $abonnement, $magasin, isset(IZR_FORMULES[$formule]) ? $formule : '', 0, '', $quand, false, $vendeur);
             if ($nouvelle && IZR_PREMIUM_A_LA_MAIN) {
                 // Transitoire : tant que l'application n'accorde pas le Premium d'elle-même à l'adresse e-mail du paiement,
                 // la direction est prévenue de CHAQUE vente pour l'activer à la main. Aucune donnée du client ne transite ici :
@@ -106,6 +113,7 @@ try {
                     "Bonjour,\n\nUn client vient de prendre un forfait IZEN RIDE Premium par le QR code d'un magasin.\n\n"
                     . 'Magasin : ' . ($a['nom'] ?? 'non reconnu') . "\n"
                     . 'Formule : ' . (IZR_FORMULES[$formule] ?? 'inconnue') . "\n"
+                    . 'Code vendeur : ' . ($vendeur !== '' ? $vendeur : 'aucun') . "\n"
                     . 'Abonnement Stripe : ' . $abonnement . "\n"
                     . 'Quand : ' . $quand->format('d/m/Y à H:i') . " (heure de Paris)\n\n"
                     . "À faire : ouvrez cet abonnement dans Stripe pour lire l'adresse e-mail du client, puis activez son Premium depuis le back-office de l'équipe.\n"
