@@ -3,7 +3,7 @@
  * Fin de formation : crée le code vendeur d'un vendeur en magasin et le lui envoie par e-mail.
  *
  * Appelé par le site de formation au moment où un vendeur valide sa formation. Il n'y a rien à voir ici pour un
- * navigateur : POST uniquement, corps JSON {"magasin": "maxxess-nice", "nom": "Prénom Nom", "email": "…"},
+ * navigateur : POST uniquement, corps JSON {"magasin": "maxxess-nice", "prenom": "…", "nom": "…", "email": "…"},
  * signé par l'en-tête « X-Izr-Signature: t=<horodatage>,v1=<HMAC-SHA256 de "t.corps"> » avec la clé partagée.
  *
  * La clé vit hors du dépôt (public) : variable d'environnement IZR_FORMATION_CLE, ou fichier
@@ -55,7 +55,8 @@ $d = json_decode($corps, true);
 if (!is_array($d)) {
     $repondre(400, ['ok' => false, 'erreur' => 'corps illisible']);
 }
-[$code, $erreur] = izr_conseiller_creer(strtolower(trim((string) ($d['magasin'] ?? ''))), (string) ($d['nom'] ?? ''), (string) ($d['email'] ?? ''), 'formation');
+// Le formulaire de la formation demande le magasin, le prénom, le nom et l'adresse e-mail du vendeur.
+[$code, $erreur] = izr_conseiller_creer(strtolower(trim((string) ($d['magasin'] ?? ''))), trim((string) ($d['prenom'] ?? '') . ' ' . (string) ($d['nom'] ?? '')), (string) ($d['email'] ?? ''), 'formation');
 if ($erreur !== '') {
     $repondre(422, ['ok' => false, 'erreur' => $erreur]);
 }

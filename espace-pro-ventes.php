@@ -184,11 +184,11 @@ function izr_commission(int $centimes): int
 }
 
 /**
- * La part du vendeur en magasin sur chaque paiement encaissé avec son code. null tant que la direction n'a pas
- * fixé ce taux : les ventes sont alors comptées par vendeur, sans montant de rétrocommission.
- * Exemple : 0.10 pour 10 % du montant encaissé TTC.
+ * La rétrocommission du vendeur en magasin : 5 % des montants TTC encaissés avec son code, remboursements déduits
+ * (décision de la direction du 2026-12-30). Elle est due au vendeur PAR SON MAGASIN, qui la prélève sur sa propre
+ * commission : le site en fournit la base de calcul, il ne verse rien. null la désactive (ventes comptées sans montant).
  */
-const IZR_RETRO_VENDEUR_TAUX = null;
+const IZR_RETRO_VENDEUR_TAUX = 0.05;
 
 /** La rétrocommission d'un vendeur sur un montant net encaissé, en centimes ; null si le taux n'est pas fixé. */
 function izr_retro_vendeur(int $centimes): ?int
@@ -253,11 +253,11 @@ function izr_tb_vendeurs(array $ids, array $c, string $role, string $jeton, arra
         echo '<p class="tb2-note tb2-alerte" role="alert">' . izr_h($retour['erreur']) . '</p>';
     }
     echo '<p class="tb2-note">Chaque vendeur formé reçoit par e-mail un code personnel. Le client le saisit au moment de choisir son forfait : la vente est alors attribuée au vendeur.'
-        . (IZR_RETRO_VENDEUR_TAUX === null ? '' : ' Sa rétrocommission est de ' . rtrim(rtrim(number_format(IZR_RETRO_VENDEUR_TAUX * 100, 1, ',', ''), '0'), ',') . ' % des montants encaissés, remboursements déduits.') . '</p>';
+        . (IZR_RETRO_VENDEUR_TAUX === null ? '' : ' Sa rétrocommission est de ' . rtrim(rtrim(number_format(IZR_RETRO_VENDEUR_TAUX * 100, 1, ',', ''), '0'), ',') . ' % des montants encaissés avec son code, remboursements déduits. Elle lui est versée par son magasin : ce tableau en donne la base de calcul.') . '</p>';
     if (!$tous) {
         echo '<p class="tb2-note">Aucun vendeur n\'a encore de code' . ($role === 'magasin' ? ' dans ce magasin' : '') . '.</p>';
     } else {
-        echo '<div class="tb2-defile"><table class="tb2-t"><thead><tr><th scope="col" class="tb2-g">Vendeur</th>' . ($role === 'magasin' ? '' : '<th scope="col" class="tb2-g">Magasin</th>') . '<th scope="col" class="tb2-g">Code</th><th scope="col">Forfaits</th><th scope="col">Encaissé net</th>'
+        echo '<div class="tb2-defile"><table class="tb2-t"><thead><tr><th scope="col" class="tb2-g">Vendeur</th>' . ($role === 'magasin' ? '' : '<th scope="col" class="tb2-g">Magasin</th>') . '<th scope="col" class="tb2-g">Code</th><th scope="col">Forfaits</th><th scope="col">Résiliations</th><th scope="col">Encaissé net</th>'
             . (IZR_RETRO_VENDEUR_TAUX === null ? '' : '<th scope="col">Rétrocommission</th>') . '<th scope="col" class="tb2-g">État</th><th scope="col" class="tb2-g">Actions</th></tr></thead><tbody>';
         $ordre = array_keys($ventes + $tous);
         foreach ($ordre as $code) {
@@ -265,17 +265,17 @@ function izr_tb_vendeurs(array $ids, array $c, string $role, string $jeton, arra
                 continue;
             }
             $v = $tous[$code];
-            $b = $ventes[$code] ?? ['forfaits' => 0, 'encaisse' => 0, 'rembourse' => 0];
+            $b = $ventes[$code] ?? ['forfaits' => 0, 'encaisse' => 0, 'rembourse' => 0, 'resiliations' => 0];
             $net = $b['encaisse'] - $b['rembourse'];
             $form = '<form method="post" action="/espace-pro.html#vendeurs" class="tb2-ligne-form"><input type="hidden" name="jeton" value="' . $jeton . '"><input type="hidden" name="code" value="' . $code . '">';
             echo '<tr><td class="tb2-g">' . izr_h($v['nom']) . '<br><small>' . izr_h($v['email']) . '</small></td>' . ($role === 'magasin' ? '' : '<td class="tb2-g">' . izr_h($annuaire[$v['magasin']]['nom']) . '</td>')
-                . '<td class="tb2-g"><code>' . substr($code, 0, 3) . ' ' . substr($code, 3) . '</code></td><td>' . izr_tb_nf($b['forfaits']) . '</td><td>' . izr_euros($net) . '</td>'
+                . '<td class="tb2-g"><code>' . substr($code, 0, 3) . ' ' . substr($code, 3) . '</code></td><td>' . izr_tb_nf($b['forfaits']) . '</td><td>' . izr_tb_nf($b['resiliations']) . '</td><td>' . izr_euros($net) . '</td>'
                 . (IZR_RETRO_VENDEUR_TAUX === null ? '' : '<td>' . izr_euros((int) izr_retro_vendeur($net)) . '</td>')
                 . '<td class="tb2-g">' . ($v['actif'] ? 'Actif' : 'Fermé') . '</td><td class="tb2-g">' . $form
                 . ($v['actif'] ? '<button class="tb2-btn" name="action" value="vendeur_code_renvoyer">Renvoyer le code</button> <button class="tb2-btn" name="action" value="vendeur_code_fermer">Fermer</button>'
                     : '<button class="tb2-btn" name="action" value="vendeur_code_rouvrir">Rouvrir</button>') . '</form></td></tr>';
         }
-        echo '</tbody></table></div><p class="tb2-note">Forfaits et montants : période affichée. Un code fermé n\'est plus accepté au paiement ; les ventes déjà faites restent attribuées.</p>';
+        echo '</tbody></table></div><p class="tb2-note">Forfaits, résiliations et montants : période affichée. Les remboursements sont déduits de l\'encaissé. Un code fermé n\'est plus accepté au paiement ; les ventes déjà faites restent attribuées.</p>';
     }
     echo '<form method="post" action="/espace-pro.html#vendeurs" class="tb2-ajout"><input type="hidden" name="jeton" value="' . $jeton . '"><input type="hidden" name="action" value="vendeur_code_creer">'
         . '<h3>Créer un code vendeur</h3>';
@@ -524,11 +524,11 @@ function izr_releve_composer(string $qui, string $cle): array
     $parVendeur = izr_ventes_bilan_vendeurs($ids, $debut->format('Y-m-d'), $fin->format('Y-m-d'));
     if ($parVendeur) {
         $conseillers = izr_conseillers_lire();
-        $texte .= "PAR VENDEUR (ventes faites avec un code vendeur)\n";
+        $texte .= 'PAR VENDEUR (ventes faites avec un code vendeur' . (IZR_RETRO_VENDEUR_TAUX === null ? '' : ' ; rétrocommission de ' . rtrim(rtrim(number_format(IZR_RETRO_VENDEUR_TAUX * 100, 1, ',', ''), '0'), ',') . ' % due par le magasin à son vendeur') . ")\n";
         foreach ($parVendeur as $code => $v) {
             $net = $v['encaisse'] - $v['rembourse'];
             $texte .= ($conseillers[$code]['nom'] ?? 'Vendeur') . ' (code ' . $code . ', ' . $annuaire[$v['magasin']]['nom'] . ') : ' . $v['forfaits'] . ' forfait' . ($v['forfaits'] > 1 ? 's' : '')
-                . ', ' . $e($net) . ' encaissés' . (IZR_RETRO_VENDEUR_TAUX === null ? '' : ', rétrocommission ' . $e((int) izr_retro_vendeur($net))) . "\n";
+                . ', ' . $v['resiliations'] . ' résiliation' . ($v['resiliations'] > 1 ? 's' : '') . ', ' . $e($net) . ' encaissés' . (IZR_RETRO_VENDEUR_TAUX === null ? '' : ', rétrocommission ' . $e((int) izr_retro_vendeur($net))) . "\n";
         }
         $texte .= "\n";
     }

@@ -147,7 +147,8 @@ function izr_conseiller_envoyer_code(string $code): bool
         . "1. Le client scanne le QR code IzenRide de votre magasin.\n"
         . "2. Il choisit son forfait, mensuel ou annuel.\n"
         . "3. Il saisit votre code vendeur avant de payer.\n\n"
-        . "Chaque forfait payé avec votre code vous est attribué. Sans votre code, la vente revient au magasin seul :\n"
+        . "Chaque forfait payé avec votre code vous est attribué : vous recevez 5 % des montants encaissés grâce à vous,\n"
+        . "remboursements déduits, versés par votre magasin. Sans votre code, la vente revient au magasin seul :\n"
         . "donnez-le à chaque client, il ne peut pas être ajouté après le paiement.\n\n"
         . "Ce code est personnel et ne fonctionne que sur le QR code de votre magasin. Ne le prêtez pas.\n\n"
         . "Une question ? Écrivez-nous à support@izenride.fr.\n\nL'équipe IzenRide\n";
