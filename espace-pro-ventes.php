@@ -25,6 +25,8 @@ if (!defined('IZR_PRO')) {
     exit;
 }
 
+require_once __DIR__ . '/espace-pro-conseillers.php';
+
 const IZR_COMMISSION_TAUX = 0.30;
 /** Les prix Stripe du compte IZENRIDE (identifiants publics, pas des secrets) et leur formule. */
 const IZR_STRIPE_PRIX = [
@@ -71,6 +73,11 @@ function izr_ventes_base(bool $creer = false): ?PDO
         $pdo->exec('CREATE TABLE IF NOT EXISTS abonnements (abonnement TEXT PRIMARY KEY, magasin TEXT, formule TEXT NOT NULL DEFAULT \'\') WITHOUT ROWID');
         // Chaque morceau de référence d'un paiement (facture, paiement, débit) mène à sa ligne : c'est ainsi qu'un remboursement retrouve sa vente.
         $pdo->exec('CREATE TABLE IF NOT EXISTS refs (ref TEXT PRIMARY KEY, paiement INTEGER NOT NULL) WITHOUT ROWID');
+        // Le code du vendeur en magasin qui a fait la vente ('' : vente du magasin seul). Ajouté le 2026-12-30.
+        if (!in_array('vendeur', array_column($pdo->query('PRAGMA table_info(abonnements)')->fetchAll(), 'name'), true)) {
+            $pdo->exec('ALTER TABLE abonnements ADD COLUMN vendeur TEXT NOT NULL DEFAULT \'\'');
+        }
+        $pdo->exec('CREATE INDEX IF NOT EXISTS abonnements_vendeur ON abonnements (vendeur)');
         @chmod($fichier, 0600);
     } catch (PDOException $e) {
         izr_alerte('ventes-base', 'La base des ventes n\'a pas pu être ouverte : les événements Stripe ne sont pas enregistrés, Stripe les renverra.');
@@ -98,11 +105,11 @@ function izr_vente_paiement(PDO $pdo, array $morceaux): ?array
  * remboursements déjà notés est enregistré, dans la même transaction (deux appels simultanés ne comptent pas double).
  * Lève RuntimeException si la base ne peut pas être écrite, ou 'paiement inconnu' si un remboursement ne retrouve pas sa vente.
  */
-function izr_vente_noter(string $type, string $evenement, string $abonnement, string $magasin, string $formule, int $montant, string $reference, ?DateTimeImmutable $quand = null, bool $cumul = false): bool
+function izr_vente_noter(string $type, string $evenement, string $abonnement, string $magasin, string $formule, int $montant, string $reference, ?DateTimeImmutable $quand = null, bool $cumul = false, string $vendeur = ''): bool
 {
     $quand = $quand ?? new DateTimeImmutable('now', new DateTimeZone(IZR_FUSEAU_DAFFICHAGE));
     $propre = fn (string $v): string => (string) preg_replace('/[^A-Za-z0-9_|.-]/', '', $v);
-    [$type, $evenement, $abonnement, $magasin, $formule, $reference] = array_map($propre, [$type, $evenement, $abonnement, $magasin, $formule, $reference]);
+    [$type, $evenement, $abonnement, $magasin, $formule, $reference, $vendeur] = array_map($propre, [$type, $evenement, $abonnement, $magasin, $formule, $reference, $vendeur]);
     $pdo = izr_ventes_base(true);
     try {
         $pdo->exec('BEGIN IMMEDIATE');
@@ -136,7 +143,7 @@ function izr_vente_noter(string $type, string $evenement, string $abonnement, st
         if ($abonnement !== '' && $type !== 'remboursement') {
             $pdo->prepare('INSERT OR IGNORE INTO abonnements (abonnement, magasin, formule) VALUES (?, NULL, \'\')')->execute([$abonnement]);
             if ($type === 'souscription') {
-                $pdo->prepare('UPDATE abonnements SET magasin = ? WHERE abonnement = ?')->execute([$magasin, $abonnement]);
+                $pdo->prepare('UPDATE abonnements SET magasin = ?, vendeur = ? WHERE abonnement = ?')->execute([$magasin, $vendeur, $abonnement]);
             }
             if ($formule !== '') {
                 $pdo->prepare('UPDATE abonnements SET formule = ? WHERE abonnement = ?')->execute([$formule, $abonnement]);
@@ -174,6 +181,150 @@ function izr_ventes_ouvertes(): bool
 function izr_commission(int $centimes): int
 {
     return (int) round($centimes * IZR_COMMISSION_TAUX);
+}
+
+/**
+ * La part du vendeur en magasin sur chaque paiement encaissé avec son code. null tant que la direction n'a pas
+ * fixé ce taux : les ventes sont alors comptées par vendeur, sans montant de rétrocommission.
+ * Exemple : 0.10 pour 10 % du montant encaissé TTC.
+ */
+const IZR_RETRO_VENDEUR_TAUX = null;
+
+/** La rétrocommission d'un vendeur sur un montant net encaissé, en centimes ; null si le taux n'est pas fixé. */
+function izr_retro_vendeur(int $centimes): ?int
+{
+    return IZR_RETRO_VENDEUR_TAUX === null ? null : (int) round($centimes * IZR_RETRO_VENDEUR_TAUX);
+}
+
+/**
+ * Les ventes par vendeur en magasin entre deux jours inclus, pour les magasins donnés.
+ * Rend [code => ['magasin', 'forfaits', 'mensuel', 'annuel', 'encaisse', 'rembourse', 'resiliations']], du plus vendeur au moins vendeur.
+ * Seules les ventes faites avec un code vendeur y figurent.
+ */
+function izr_ventes_bilan_vendeurs(array $ids, string $du, string $au): array
+{
+    $ids = array_values($ids);
+    if (!$ids || !izr_ventes_ouvertes()) {
+        return [];
+    }
+    $q = izr_ventes_base()->prepare('SELECT a.vendeur, a.magasin, v.type, a.formule, COUNT(*) AS nombre, SUM(v.montant) AS montant
+        FROM ventes v JOIN abonnements a ON a.abonnement = v.abonnement
+        WHERE v.jour BETWEEN ? AND ? AND a.vendeur <> \'\' AND a.magasin IN (' . implode(',', array_fill(0, count($ids), '?')) . ') GROUP BY 1, 2, 3, 4');
+    $q->execute(array_merge([$du, $au], $ids));
+    $vide = ['magasin' => '', 'forfaits' => 0, 'mensuel' => 0, 'annuel' => 0, 'encaisse' => 0, 'rembourse' => 0, 'resiliations' => 0];
+    $bilan = [];
+    foreach ($q as $l) {
+        $code = (string) $l['vendeur'];
+        $bilan[$code] = $bilan[$code] ?? array_merge($vide, ['magasin' => (string) $l['magasin']]);
+        if ($l['type'] === 'souscription') {
+            $bilan[$code]['forfaits'] += (int) $l['nombre'];
+            if (isset(IZR_FORMULES[$l['formule']])) {
+                $bilan[$code][$l['formule']] += (int) $l['nombre'];
+            }
+        } elseif ($l['type'] === 'paiement') {
+            $bilan[$code]['encaisse'] += (int) $l['montant'];
+        } elseif ($l['type'] === 'remboursement') {
+            $bilan[$code]['rembourse'] += (int) $l['montant'];
+        } elseif ($l['type'] === 'resiliation') {
+            $bilan[$code]['resiliations'] += (int) $l['nombre'];
+        }
+    }
+    uasort($bilan, fn (array $a, array $b): int => [$b['encaisse'] - $b['rembourse'], $b['forfaits']] <=> [$a['encaisse'] - $a['rembourse'], $a['forfaits']]);
+    return $bilan;
+}
+
+/**
+ * Le bloc « Vendeurs en magasin » des tableaux de bord : les ventes par code vendeur sur la période, puis tous les codes
+ * du périmètre et le formulaire qui en crée un. $role : 'magasin', 'enseigne' ou 'direction'. $retour : message du dernier envoi.
+ */
+function izr_tb_vendeurs(array $ids, array $c, string $role, string $jeton, array $retour = []): void
+{
+    $du = $c['jours'][$c['d']]->format('Y-m-d');
+    $au = $c['aujourdhui']->format('Y-m-d');
+    $annuaire = izr_annuaire();
+    $permis = array_flip($ids);
+    $tous = array_filter(izr_conseillers_lire(), fn (array $v): bool => isset($permis[$v['magasin']]));
+    $ventes = izr_ventes_bilan_vendeurs($ids, $du, $au);
+    echo '<section class="tb2-carte" id="vendeurs" aria-label="Vendeurs en magasin"><div class="tb2-carte-tete"><h2>Vendeurs en magasin</h2></div>';
+    if (($retour['message'] ?? '') !== '') {
+        echo '<p class="tb2-note" role="status"><b>' . izr_h($retour['message']) . '</b></p>';
+    }
+    if (($retour['erreur'] ?? '') !== '') {
+        echo '<p class="tb2-note tb2-alerte" role="alert">' . izr_h($retour['erreur']) . '</p>';
+    }
+    echo '<p class="tb2-note">Chaque vendeur formé reçoit par e-mail un code personnel. Le client le saisit au moment de choisir son forfait : la vente est alors attribuée au vendeur.'
+        . (IZR_RETRO_VENDEUR_TAUX === null ? '' : ' Sa rétrocommission est de ' . rtrim(rtrim(number_format(IZR_RETRO_VENDEUR_TAUX * 100, 1, ',', ''), '0'), ',') . ' % des montants encaissés, remboursements déduits.') . '</p>';
+    if (!$tous) {
+        echo '<p class="tb2-note">Aucun vendeur n\'a encore de code' . ($role === 'magasin' ? ' dans ce magasin' : '') . '.</p>';
+    } else {
+        echo '<div class="tb2-defile"><table class="tb2-t"><thead><tr><th scope="col" class="tb2-g">Vendeur</th>' . ($role === 'magasin' ? '' : '<th scope="col" class="tb2-g">Magasin</th>') . '<th scope="col" class="tb2-g">Code</th><th scope="col">Forfaits</th><th scope="col">Encaissé net</th>'
+            . (IZR_RETRO_VENDEUR_TAUX === null ? '' : '<th scope="col">Rétrocommission</th>') . '<th scope="col" class="tb2-g">État</th><th scope="col" class="tb2-g">Actions</th></tr></thead><tbody>';
+        $ordre = array_keys($ventes + $tous);
+        foreach ($ordre as $code) {
+            if (!isset($tous[$code])) {
+                continue;
+            }
+            $v = $tous[$code];
+            $b = $ventes[$code] ?? ['forfaits' => 0, 'encaisse' => 0, 'rembourse' => 0];
+            $net = $b['encaisse'] - $b['rembourse'];
+            $form = '<form method="post" action="/espace-pro.html#vendeurs" class="tb2-ligne-form"><input type="hidden" name="jeton" value="' . $jeton . '"><input type="hidden" name="code" value="' . $code . '">';
+            echo '<tr><td class="tb2-g">' . izr_h($v['nom']) . '<br><small>' . izr_h($v['email']) . '</small></td>' . ($role === 'magasin' ? '' : '<td class="tb2-g">' . izr_h($annuaire[$v['magasin']]['nom']) . '</td>')
+                . '<td class="tb2-g"><code>' . substr($code, 0, 3) . ' ' . substr($code, 3) . '</code></td><td>' . izr_tb_nf($b['forfaits']) . '</td><td>' . izr_euros($net) . '</td>'
+                . (IZR_RETRO_VENDEUR_TAUX === null ? '' : '<td>' . izr_euros((int) izr_retro_vendeur($net)) . '</td>')
+                . '<td class="tb2-g">' . ($v['actif'] ? 'Actif' : 'Fermé') . '</td><td class="tb2-g">' . $form
+                . ($v['actif'] ? '<button class="tb2-btn" name="action" value="vendeur_code_renvoyer">Renvoyer le code</button> <button class="tb2-btn" name="action" value="vendeur_code_fermer">Fermer</button>'
+                    : '<button class="tb2-btn" name="action" value="vendeur_code_rouvrir">Rouvrir</button>') . '</form></td></tr>';
+        }
+        echo '</tbody></table></div><p class="tb2-note">Forfaits et montants : période affichée. Un code fermé n\'est plus accepté au paiement ; les ventes déjà faites restent attribuées.</p>';
+    }
+    echo '<form method="post" action="/espace-pro.html#vendeurs" class="tb2-ajout"><input type="hidden" name="jeton" value="' . $jeton . '"><input type="hidden" name="action" value="vendeur_code_creer">'
+        . '<h3>Créer un code vendeur</h3>';
+    if ($role === 'magasin') {
+        echo '<input type="hidden" name="magasin" value="' . izr_h($ids[0]) . '">';
+    } else {
+        echo '<label for="tb2-vm">Magasin</label><select id="tb2-vm" name="magasin" required><option value="">Choisir un magasin</option>';
+        foreach ($ids as $id) {
+            echo '<option value="' . izr_h($id) . '">' . izr_h($annuaire[$id]['nom']) . '</option>';
+        }
+        echo '</select>';
+    }
+    echo '<label for="tb2-vn">Prénom et nom du vendeur</label><input id="tb2-vn" name="nom" type="text" required maxlength="80" autocomplete="off">'
+        . '<label for="tb2-ve">Adresse e-mail du vendeur</label><input id="tb2-ve" name="email" type="email" required maxlength="160" autocomplete="off">'
+        . '<button class="tb2-btn tb2-btn-fort">Créer le code et l\'envoyer par e-mail</button></form></section>';
+}
+
+/** Traite un envoi du bloc « Vendeurs en magasin ». $ids : les magasins que le compte connecté peut gérer. Rend ['message' => …] ou ['erreur' => …]. */
+function izr_tb_vendeurs_traiter(array $ids, array $post): array
+{
+    $action = (string) ($post['action'] ?? '');
+    $permis = array_flip($ids);
+    if ($action === 'vendeur_code_creer') {
+        $magasin = (string) ($post['magasin'] ?? '');
+        if (!isset($permis[$magasin])) {
+            return ['erreur' => 'Choisissez un magasin de votre périmètre.'];
+        }
+        [$code, $erreur] = izr_conseiller_creer($magasin, (string) ($post['nom'] ?? ''), (string) ($post['email'] ?? ''), 'console');
+        if ($erreur !== '') {
+            return ['erreur' => $erreur];
+        }
+        $lisible = substr($code, 0, 3) . ' ' . substr($code, 3);
+        return izr_conseiller_envoyer_code($code) ? ['message' => 'Code vendeur ' . $lisible . ' créé et envoyé par e-mail.']
+            : ['erreur' => 'Le code ' . $lisible . ' est créé, mais l\'e-mail n\'est pas parti. Utilisez « Renvoyer le code ».'];
+    }
+    $code = izr_code_vendeur_propre((string) ($post['code'] ?? ''));
+    $v = izr_conseillers_lire()[$code] ?? null;
+    if ($v === null || !isset($permis[$v['magasin']])) {
+        return ['erreur' => 'Ce code vendeur n\'existe pas dans votre périmètre.'];
+    }
+    if ($action === 'vendeur_code_renvoyer') {
+        return izr_conseiller_envoyer_code($code) ? ['message' => 'Code renvoyé à ' . $v['nom'] . '.'] : ['erreur' => 'L\'e-mail n\'est pas parti. Réessayez dans un instant.'];
+    }
+    if ($action === 'vendeur_code_fermer' || $action === 'vendeur_code_rouvrir') {
+        $actif = $action === 'vendeur_code_rouvrir';
+        return izr_conseiller_activer($code, $actif) ? ['message' => 'Code de ' . $v['nom'] . ($actif ? ' rouvert.' : ' fermé : il n\'est plus accepté au paiement.')]
+            : ['erreur' => 'Le fichier des vendeurs n\'a pas pu être écrit.'];
+    }
+    return ['erreur' => 'Action inconnue.'];
 }
 
 /**
@@ -314,7 +465,7 @@ function izr_ventes_lignes(array $ids, string $du, string $au, int $limite = IZR
         return [];
     }
     $libelles = ['souscription' => 'Forfait pris', 'paiement' => 'Paiement encaissé', 'remboursement' => 'Remboursement ou litige', 'resiliation' => 'Résiliation'];
-    $q = izr_ventes_base()->prepare('SELECT v.jour, v.type, v.abonnement, v.montant, v.commission, v.reference, a.magasin, a.formule
+    $q = izr_ventes_base()->prepare('SELECT v.jour, v.type, v.abonnement, v.montant, v.commission, v.reference, a.magasin, a.formule, a.vendeur
         FROM ventes v JOIN abonnements a ON a.abonnement = v.abonnement
         WHERE v.jour BETWEEN ? AND ? AND a.magasin IN (' . implode(',', array_fill(0, count($ids), '?')) . ') ORDER BY v.jour, v.n LIMIT ' . ($limite + 1));
     $q->execute(array_merge([$du, $au], $ids));
@@ -322,7 +473,7 @@ function izr_ventes_lignes(array $ids, string $du, string $au, int $limite = IZR
     foreach ($q as $l) {
         $signe = $l['type'] === 'remboursement' ? -1 : ($l['type'] === 'paiement' ? 1 : 0);
         $lignes[] = ['date' => $l['jour'], 'magasin' => $l['magasin'], 'operation' => $libelles[$l['type']] ?? $l['type'], 'formule' => IZR_FORMULES[$l['formule']] ?? '',
-            'abonnement' => $l['abonnement'], 'reference' => explode('|', $l['reference'])[0], 'montant' => $signe * (int) $l['montant'], 'commission' => $signe === 0 ? 0 : (int) $l['commission']];
+            'abonnement' => $l['abonnement'], 'vendeur' => (string) $l['vendeur'], 'reference' => explode('|', $l['reference'])[0], 'montant' => $signe * (int) $l['montant'], 'commission' => $signe === 0 ? 0 : (int) $l['commission']];
     }
     return $lignes;
 }
@@ -370,16 +521,27 @@ function izr_releve_composer(string $qui, string $cle): array
         }
         $texte .= "\n";
     }
+    $parVendeur = izr_ventes_bilan_vendeurs($ids, $debut->format('Y-m-d'), $fin->format('Y-m-d'));
+    if ($parVendeur) {
+        $conseillers = izr_conseillers_lire();
+        $texte .= "PAR VENDEUR (ventes faites avec un code vendeur)\n";
+        foreach ($parVendeur as $code => $v) {
+            $net = $v['encaisse'] - $v['rembourse'];
+            $texte .= ($conseillers[$code]['nom'] ?? 'Vendeur') . ' (code ' . $code . ', ' . $annuaire[$v['magasin']]['nom'] . ') : ' . $v['forfaits'] . ' forfait' . ($v['forfaits'] > 1 ? 's' : '')
+                . ', ' . $e($net) . ' encaissés' . (IZR_RETRO_VENDEUR_TAUX === null ? '' : ', rétrocommission ' . $e((int) izr_retro_vendeur($net))) . "\n";
+        }
+        $texte .= "\n";
+    }
     $nombre = fn (int $centimes): string => number_format($centimes / 100, 2, ',', '');
     $detail = count($lignes) <= IZR_RELEVE_LIGNES_MAX;
     if ($detail) {
         $texte .= "Le fichier joint détaille chaque opération, avec la référence de la facture Stripe : il s'ouvre dans Excel.\n";
-        $csv = "\u{FEFF}" . 'Relevé;Date;Enseigne;Magasin;Opération;Formule;Référence Stripe;Abonnement;Montant TTC (€);Commission (€)' . "\r\n";
+        $csv = "\u{FEFF}" . 'Relevé;Date;Enseigne;Magasin;Opération;Formule;Code vendeur;Référence Stripe;Abonnement;Montant TTC (€);Commission (€)' . "\r\n";
         foreach ($lignes as $l) {
             $csv .= implode(';', [$numero, DateTimeImmutable::createFromFormat('Y-m-d', $l['date'])->format('d/m/Y'), $annuaire[$l['magasin']]['enseigne'], $annuaire[$l['magasin']]['nom'],
-                $l['operation'], $l['formule'], $l['reference'], $l['abonnement'], $nombre($l['montant']), $nombre($l['commission'])]) . "\r\n";
+                $l['operation'], $l['formule'], $l['vendeur'], $l['reference'], $l['abonnement'], $nombre($l['montant']), $nombre($l['commission'])]) . "\r\n";
         }
-        $csv .= implode(';', [$numero, '', '', 'TOTAL', '', '', '', '', $nombre($t['encaisse'] - $t['rembourse']), $nombre($t['commission'])]) . "\r\n";
+        $csv .= implode(';', [$numero, '', '', 'TOTAL', '', '', '', '', '', $nombre($t['encaisse'] - $t['rembourse']), $nombre($t['commission'])]) . "\r\n";
     } else {
         $texte .= "La période compte plus de " . number_format(IZR_RELEVE_LIGNES_MAX, 0, ',', ' ') . " opérations : le fichier joint donne le récapitulatif par magasin. Le détail opération par opération figure dans le relevé de chaque magasin.\n";
         $csv = "\u{FEFF}" . 'Relevé;Enseigne;Magasin;Forfaits pris;Mensuels;Annuels;Encaissé TTC (€);Remboursé (€);Encaissé net (€);Commission (€);Résiliations' . "\r\n";

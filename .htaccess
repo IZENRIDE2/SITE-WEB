@@ -18,7 +18,7 @@ RewriteRule ^espace-pro\.html$ espace-pro.php [L]
 # QR codes des magasins : /m/<identifiant>-<année>
 RewriteRule ^m/([a-z0-9-]+)$ qr.php?code=$1 [L]
 # Le contenu réservé n'est jamais servi directement
-RewriteRule ^espace-pro-(contenu|lib|annuaire|rapport|tableau|carte|donnees|ventes|stripe|admin|apercu-[a-z]+)\.php$ - [R=404,L]
+RewriteRule ^espace-pro-(contenu|lib|annuaire|rapport|tableau|carte|donnees|ventes|conseillers|formation|stripe|admin|apercu-[a-z]+)\.php$ - [R=404,L]
 
 # /index.html -> /
 RewriteCond %{THE_REQUEST} \s/index\.html[\s?] [NC]
@@ -31,7 +31,7 @@ Header always set X-Frame-Options "SAMEORIGIN"
 Header always set Referrer-Policy "strict-origin-when-cross-origin"
 Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
 Header always set Strict-Transport-Security "max-age=15552000"
-Header always set Content-Security-Policy "default-src 'self'; script-src 'self' https://izeninfo.fr; connect-src 'self' https://izeninfo.fr; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests"
+Header always set Content-Security-Policy "default-src 'self'; script-src 'self' https://izeninfo.fr; connect-src 'self' https://izeninfo.fr; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self' https://buy.stripe.com; object-src 'none'; upgrade-insecure-requests"
 
 # Cache : ressources versionnées 1 an, pages HTML 5 minutes
 <FilesMatch "\.(css|js|woff2|webp|jpe?g|png|ico|svg)$">

@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 const IZR_PRO = true;
 require __DIR__ . '/espace-pro-lib.php';
+require_once __DIR__ . '/espace-pro-conseillers.php';
 const IZR_FUSEAU_QR = 'Europe/Paris'; // la validité s'entend à l'heure française, celle des magasins
 // Campagnes : année du QR code => [premier jour, lendemain du dernier jour]
 // Les QR codes 2027 sont ouverts depuis le 29 décembre 2026 (ouverture anticipée, à la demande de la direction)
@@ -51,6 +52,29 @@ $maintenant = new DateTimeImmutable('now', $fuseau);
 $etat = $maintenant < $debut ? 'avant' : ($maintenant >= $fin ? 'apres' : 'valide');
 $nom = htmlspecialchars($magasin['nom'], ENT_QUOTES, 'UTF-8');
 $forfaitsOuverts = !in_array('', array_column(IZR_QR_FORFAITS, 'lien'), true);
+// Le choix d'un forfait passe par cette page : elle contrôle le code vendeur, puis envoie le client vers le paiement.
+// Le code voyage dans la référence du paiement (« magasin__CODE ») : Stripe la rend telle quelle au site.
+$codeVendeurSaisi = '';
+$erreurVendeur = '';
+if ($etat === 'valide' && $forfaitsOuverts && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
+    $formule = (string) ($_POST['formule'] ?? '');
+    $codeVendeurSaisi = trim(substr((string) ($_POST['code_vendeur'] ?? ''), 0, 20));
+    $codeVendeur = izr_code_vendeur_propre($codeVendeurSaisi);
+    $sansCode = ($_POST['sans_code'] ?? '') === '1';
+    if (!isset(IZR_QR_FORFAITS[$formule])) {
+        $erreurVendeur = 'Choisissez un forfait.';
+    } elseif ($codeVendeurSaisi === '' && !$sansCode) {
+        $erreurVendeur = 'Saisissez le code vendeur donné par votre vendeur, ou cochez « Je n\'ai pas de code vendeur ».';
+    } elseif ($codeVendeurSaisi !== '' && ($codeVendeur === '' || !izr_code_vendeur_valide($codeVendeur, $id))) {
+        $erreurVendeur = 'Ce code vendeur n\'est pas reconnu dans ce magasin. Vérifiez-le avec votre vendeur : six caractères, lettres et chiffres.';
+    } else {
+        $lien = IZR_QR_FORFAITS[$formule]['lien'];
+        header('Cache-Control: no-store');
+        header('Location: ' . $lien . (strpos($lien, '?') === false ? '?' : '&') . 'client_reference_id=' . rawurlencode($id . ($codeVendeurSaisi !== '' ? '__' . $codeVendeur : '')) . '&locale=fr', true, 303);
+        exit;
+    }
+    http_response_code(422);
+}
 if ($etat !== 'valide') {
     http_response_code(410);
 } else {
@@ -95,6 +119,17 @@ if ($etat !== 'valide') {
 .qr-prix{margin:0;color:var(--mute)}
 .qr-prix b{font-size:2rem;font-weight:700;color:var(--ink)}
 .qr-detail{margin:0 0 8px;font-size:.95rem;color:var(--mute);flex:1}
+.qr-choix{display:grid;gap:14px;text-align:left}
+.qr-vendeur{display:grid;gap:6px;padding:20px;border:1px solid var(--line);border-radius:16px;background:var(--deck)}
+.qr-vendeur>label{font-weight:600;font-size:1.05rem}
+.qr-aide{margin:0;font-size:.9rem;color:var(--mute)}
+.qr-vendeur input[type=text]{min-height:52px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:#000;color:var(--ink);font:inherit;font-size:1.25rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase}
+.qr-vendeur input[type=text]:focus-visible{outline:2px solid var(--glow,#6FA6FF);outline-offset:3px}
+.qr-vendeur input[aria-invalid=true]{border-color:#F04A4A}
+.qr-sans{display:flex;align-items:center;gap:10px;min-height:44px;font-size:.95rem;color:var(--mute)}
+.qr-sans input{width:22px;height:22px;accent-color:#1F63E0}
+.qr-erreur{margin:0;padding:12px 14px;border:1px solid #F04A4A;border-radius:12px;color:#FFB4B4;font-size:.95rem}
+.qr-forfait .btn{width:100%;cursor:pointer;font:inherit;font-weight:600}
 </style>
 </head>
 <body class="page">
@@ -122,17 +157,28 @@ if ($etat !== 'valide') {
     <h1 id="page-title">Bienvenue sur IzenRide</h1>
     <p class="lede">Le GPS et la communauté des motards : itinéraires, sorties entre motards et sécurité sur la route.</p>
 <?php if ($forfaitsOuverts) : ?>
-    <div class="qr-forfaits" role="group" aria-label="Forfaits Premium">
-<?php foreach (IZR_QR_FORFAITS as $forfait) : ?>
-      <div class="qr-forfait">
-        <h2><?= $forfait['nom'] ?></h2>
-        <p class="qr-officiel"><span class="sr-only">Tarif officiel : </span><s><?= $forfait['officiel'] ?></s> <span class="qr-remise">Remise partenaire <?= $forfait['remise'] ?></span></p>
-        <p class="qr-prix"><span class="sr-only">Prix chez votre magasin partenaire : </span><b><?= $forfait['prix'] ?></b> <?= $forfait['periode'] ?></p>
-        <p class="qr-detail"><?= $forfait['detail'] ?></p>
-        <a class="btn btn-primary" href="<?= htmlspecialchars($forfait['lien'] . (strpos($forfait['lien'], '?') === false ? '?' : '&') . 'client_reference_id=' . rawurlencode($id) . '&locale=fr', ENT_QUOTES, 'UTF-8') ?>" rel="noopener">Choisir le forfait <?= mb_strtolower($forfait['nom']) ?></a>
+    <form class="qr-choix" method="post" action="/m/<?= htmlspecialchars($code, ENT_QUOTES, 'UTF-8') ?>#forfaits" id="forfaits">
+<?php if ($erreurVendeur !== '') : ?>
+      <p class="qr-erreur" role="alert" id="erreur-vendeur"><?= htmlspecialchars($erreurVendeur, ENT_QUOTES, 'UTF-8') ?></p>
+<?php endif; ?>
+      <div class="qr-vendeur">
+        <label for="code-vendeur">Code vendeur</label>
+        <p class="qr-aide" id="aide-vendeur">Votre vendeur vous donne son code : six caractères, par exemple « K7M 2QF ».</p>
+        <input id="code-vendeur" name="code_vendeur" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" value="<?= htmlspecialchars($codeVendeurSaisi, ENT_QUOTES, 'UTF-8') ?>" aria-describedby="aide-vendeur<?= $erreurVendeur !== '' ? ' erreur-vendeur' : '' ?>"<?= $erreurVendeur !== '' ? ' aria-invalid="true"' : '' ?>>
+        <label class="qr-sans"><input type="checkbox" name="sans_code" value="1"<?= ($_POST['sans_code'] ?? '') === '1' ? ' checked' : '' ?>> Je n'ai pas de code vendeur</label>
       </div>
+      <div class="qr-forfaits" role="group" aria-label="Forfaits Premium">
+<?php foreach (IZR_QR_FORFAITS as $cle => $forfait) : ?>
+        <div class="qr-forfait">
+          <h2><?= $forfait['nom'] ?></h2>
+          <p class="qr-officiel"><span class="sr-only">Tarif officiel : </span><s><?= $forfait['officiel'] ?></s> <span class="qr-remise">Remise partenaire <?= $forfait['remise'] ?></span></p>
+          <p class="qr-prix"><span class="sr-only">Prix chez votre magasin partenaire : </span><b><?= $forfait['prix'] ?></b> <?= $forfait['periode'] ?></p>
+          <p class="qr-detail"><?= $forfait['detail'] ?></p>
+          <button class="btn btn-primary" type="submit" name="formule" value="<?= $cle ?>">Choisir le forfait <?= mb_strtolower($forfait['nom']) ?></button>
+        </div>
 <?php endforeach; ?>
-    </div>
+      </div>
+    </form>
     <p class="qr-note">Paiement sécurisé par Stripe. Créez ensuite votre compte dans l'application avec la même adresse e-mail : votre Premium y est rattaché. <a href="/conditions-magasins-partenaires.html">Conditions de vente en magasin partenaire</a>.</p>
     <p class="qr-note">Déjà abonné ? <a href="<?= IZR_QR_ESPACE_CLIENT ?>" rel="noopener">Gérer ou résilier mon abonnement</a> : résiliation en ligne, moyen de paiement et factures.</p>
     <p class="qr-note"><a href="/#telecharger">Télécharger l'application sans forfait</a></p>
