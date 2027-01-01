@@ -572,7 +572,7 @@ function izr_tb_magasin(string $id, array $a, array $get, string $jeton, string 
     $e = izr_h($a['enseigne']);
 
     echo '<div class="tb2">';
-    izr_tb_tete('Tableau de bord · magasin', $a['nom'], $c, izr_tb_ancres(['scans' => 'Scans du QR code', 'objectif' => 'Objectif du mois', 'qr' => 'QR code et affiche', 'forfaits' => 'Forfaits et commission', 'comparaison' => 'Comparaison', 'journal' => 'Journal']));
+    izr_tb_tete('Tableau de bord · magasin', $a['nom'], $c, izr_tb_ancres(['scans' => 'Scans du QR code', 'objectif' => 'Objectif du mois', 'qr' => 'QR code et affiche', 'forfaits' => 'Forfaits et commission', 'vendeurs' => 'Vendeurs', 'formations' => 'Formations', 'comparaison' => 'Comparaison', 'journal' => 'Journal']));
     [$etatQr, $detailQr, $qrActif] = izr_tb_etat_qr($c['aujourdhui']);
     izr_tb_a_faire([
         [!$qrActif, 'À imprimer', 'Votre affiche et votre QR code', 'Placez l\'affiche A4 près de la caisse et à l\'atelier. Télécharger l\'affiche →', izr_tb_support($id, 'affiche.pdf')],
@@ -599,6 +599,7 @@ function izr_tb_magasin(string $id, array $a, array $get, string $jeton, string 
     echo '</div></div>';
     izr_tb_ventes([$id], $c, 'magasin');
     izr_tb_vendeurs([$id], $c, 'magasin', $jeton, $GLOBALS['izrVendeursRetour'] ?? []);
+    izr_tb_formations([$id], $c, 'magasin');
 
     echo '<div class="tb2-grille" id="comparaison">';
     izr_tb_semaine($c, $serie, 'Vos meilleurs jours');
@@ -650,7 +651,7 @@ function izr_tb_enseigne(string $id, array $a, array $get, string $jeton, string
     $e = $a['enseigne'];
 
     echo '<div class="tb2">';
-    izr_tb_tete('Tableau de bord · maison mère', $e, $c, izr_tb_ancres(['scans' => 'Scans du réseau', 'carte' => 'Carte des magasins', 'classement' => 'Classement', 'forfaits' => 'Forfaits et commission', 'supports' => 'QR codes et affiches', 'relance' => 'Magasins à relancer', 'objectif' => 'Objectif du mois']));
+    izr_tb_tete('Tableau de bord · maison mère', $e, $c, izr_tb_ancres(['scans' => 'Scans du réseau', 'carte' => 'Carte des magasins', 'classement' => 'Classement', 'forfaits' => 'Forfaits et commission', 'vendeurs' => 'Vendeurs', 'formations' => 'Formations', 'supports' => 'QR codes et affiches', 'relance' => 'Magasins à relancer', 'objectif' => 'Objectif du mois']));
     $dormants = $c['dernier'] ? count(izr_tb_dormants($c)) : 0;
     [$etatQr, $detailQr] = izr_tb_etat_qr($c['aujourdhui']);
     izr_tb_a_faire([
@@ -671,6 +672,7 @@ function izr_tb_enseigne(string $id, array $a, array $get, string $jeton, string
     izr_tb_classement($c, false, 'Classement de vos magasins');
     izr_tb_ventes($ids, $c, 'enseigne');
     izr_tb_vendeurs($ids, $c, 'enseigne', $jeton, $GLOBALS['izrVendeursRetour'] ?? []);
+    izr_tb_formations($ids, $c, 'enseigne');
     izr_tb_supports($ids);
     echo '<div class="tb2-grille">';
     izr_tb_relance($c);
@@ -720,7 +722,7 @@ function izr_tb_direction(array $get, string $jeton, string $erreurObjectif): vo
     }
 
     echo '<div class="tb2">';
-    izr_tb_tete('Tableau de bord · direction', 'Réseau partenaires', $c, izr_tb_ancres(['scans' => 'Scans du réseau', 'carte' => 'Carte de France', 'enseignes' => 'Enseignes', 'classement' => 'Classement', 'forfaits' => 'Forfaits et commission', 'supports' => 'QR codes et affiches', 'comptes' => 'Comptes', 'relance' => 'Magasins à relancer', 'sante' => 'Santé des données']));
+    izr_tb_tete('Tableau de bord · direction', 'Réseau partenaires', $c, izr_tb_ancres(['scans' => 'Scans du réseau', 'carte' => 'Carte de France', 'enseignes' => 'Enseignes', 'classement' => 'Classement', 'forfaits' => 'Forfaits et commission', 'vendeurs' => 'Vendeurs', 'formations' => 'Formations', 'supports' => 'QR codes et affiches', 'comptes' => 'Comptes', 'relance' => 'Magasins à relancer', 'sante' => 'Santé des données']));
     [$etatQr, $detailQr] = izr_tb_etat_qr($c['aujourdhui']);
     $aValider = $n['sans'] + $n['attente'];
     izr_tb_a_faire([
@@ -754,6 +756,7 @@ function izr_tb_direction(array $get, string $jeton, string $erreurObjectif): vo
     izr_tb_classement($c, true, 'Classement des magasins');
     izr_tb_ventes($ids, $c, 'direction');
     izr_tb_vendeurs($ids, $c, 'direction', $jeton, $GLOBALS['izrVendeursRetour'] ?? []);
+    izr_tb_formations($ids, $c, 'direction');
     izr_tb_supports($ids);
     $total = max(1, count($annuaire));
     echo '<div class="tb2-grille"><section class="tb2-carte" id="comptes" aria-label="Comptes"><div class="tb2-carte-tete"><h2>État des ' . count($annuaire) . ' comptes</h2><a href="espace-pro.html?vue=comptes">Ouvrir la console</a></div><div class="tb2-lignes">';
