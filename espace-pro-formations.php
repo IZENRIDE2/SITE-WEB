@@ -11,6 +11,7 @@ declare(strict_types=1);
 defined('IZR_PRO') || exit;
 require_once __DIR__ . '/espace-pro-ventes.php';
 
+const IZR_FORMATION_VERSION = '2027-01b'; // à changer à chaque évolution du contenu : dit ce qu'un vendeur a réellement appris
 const IZR_FORMATION_ECHECS_MOIS = 12; // les essais non réussis sont effacés au bout de douze mois
 
 function izr_formations_base(bool $creer = false): ?PDO
@@ -18,6 +19,9 @@ function izr_formations_base(bool $creer = false): ?PDO
     $pdo = izr_ventes_base($creer);
     $pdo?->exec('CREATE TABLE IF NOT EXISTS formations (n INTEGER PRIMARY KEY, instant TEXT NOT NULL, magasin TEXT NOT NULL, prenom TEXT NOT NULL, nom TEXT NOT NULL,
         email TEXT NOT NULL, note INTEGER NOT NULL, reussie INTEGER NOT NULL, a_revoir TEXT NOT NULL DEFAULT \'\', code TEXT NOT NULL DEFAULT \'\')');
+    if ($pdo !== null && !in_array('version', array_column($pdo->query('PRAGMA table_info(formations)')->fetchAll(), 'name'), true)) {
+        $pdo->exec('ALTER TABLE formations ADD COLUMN version TEXT NOT NULL DEFAULT \'2027-01\'');
+    }
     $pdo?->exec('CREATE INDEX IF NOT EXISTS formations_vendeur ON formations (magasin, email)');
     return $pdo;
 }
@@ -27,8 +31,8 @@ function izr_formation_noter(string $magasin, string $prenom, string $nom, strin
 {
     try {
         $pdo = izr_formations_base(true);
-        $pdo->prepare('INSERT INTO formations (instant, magasin, prenom, nom, email, note, reussie, a_revoir, code) VALUES (?,?,?,?,?,?,?,?,?)')
-            ->execute([gmdate('Y-m-d\TH:i:s\Z'), $magasin, $prenom, $nom, strtolower($email), $note, $reussie ? 1 : 0, implode(',', $fautes), $code]);
+        $pdo->prepare('INSERT INTO formations (instant, magasin, prenom, nom, email, note, reussie, a_revoir, code, version) VALUES (?,?,?,?,?,?,?,?,?,?)')
+            ->execute([gmdate('Y-m-d\TH:i:s\Z'), $magasin, $prenom, $nom, strtolower($email), $note, $reussie ? 1 : 0, implode(',', $fautes), $code, IZR_FORMATION_VERSION]);
         $pdo->prepare('DELETE FROM formations WHERE reussie = 0 AND instant < ?')->execute([gmdate('Y-m-d\TH:i:s\Z', strtotime('-' . IZR_FORMATION_ECHECS_MOIS . ' months'))]);
         return true;
     } catch (RuntimeException | PDOException $e) {
@@ -48,7 +52,7 @@ function izr_formations_lire(array $ids): array
         $permis = array_flip($ids);
         $lignes = $pdo->query('SELECT magasin, email, COUNT(*) AS essais, MAX(note) AS meilleure, MAX(reussie) AS reussie, MIN(CASE WHEN reussie = 1 THEN instant END) AS reussie_le, MAX(instant) AS dernier,
             (SELECT f2.prenom || \' \' || f2.nom FROM formations f2 WHERE f2.magasin = f.magasin AND f2.email = f.email ORDER BY f2.n DESC LIMIT 1) AS vendeur,
-            MAX(code) AS code FROM formations f GROUP BY magasin, email ORDER BY dernier DESC')->fetchAll();
+            MAX(code) AS code, MAX(CASE WHEN reussie = 1 THEN version END) AS version FROM formations f GROUP BY magasin, email ORDER BY dernier DESC')->fetchAll();
         return array_values(array_filter($lignes, fn (array $l): bool => isset($permis[$l['magasin']])));
     } catch (RuntimeException | PDOException $e) {
         return [];
@@ -94,10 +98,10 @@ function izr_formations_exporter(array $ids, string $nomFichier): void
     header('Cache-Control: no-store');
     $f = fopen('php://output', 'w');
     fwrite($f, "\u{FEFF}");
-    fputcsv($f, ['Enseigne', 'Magasin', 'Vendeur', 'Adresse e-mail', 'Meilleur résultat sur 10', 'Essais', 'Formation réussie', 'Réussie le', 'Dernier essai', 'Code vendeur'], ';', '"', '');
+    fputcsv($f, ['Enseigne', 'Magasin', 'Vendeur', 'Adresse e-mail', 'Meilleur résultat sur 10', 'Essais', 'Formation réussie', 'Réussie le', 'Dernier essai', 'Code vendeur', 'Version de la formation'], ';', '"', '');
     foreach (izr_formations_lire($ids) as $l) {
         fputcsv($f, [$annuaire[$l['magasin']]['enseigne'], $annuaire[$l['magasin']]['nom'], $sur($l['vendeur']), $sur($l['email']), $l['meilleure'], $l['essais'], $l['reussie'] ? 'Oui' : 'Non',
-            izr_formation_date($l['reussie_le']), izr_formation_date($l['dernier']), $l['code']], ';', '"', '');
+            izr_formation_date($l['reussie_le']), izr_formation_date($l['dernier']), $l['code'], (string) $l['version']], ';', '"', '');
     }
     fclose($f);
     exit;

@@ -17,6 +17,12 @@ require __DIR__ . '/espace-pro-lib.php';
 require_once __DIR__ . '/espace-pro-conseillers.php';
 require_once __DIR__ . '/espace-pro-formations.php';
 
+/**
+ * La version 3.1.9 de l'application est-elle dans les DEUX boutiques ? false : ses nouveautés sont annoncées « à venir », et le vendeur
+ * apprend à ne pas les vendre. Passer à true le jour de sa sortie, jamais avant : elles deviennent alors du contenu enseigné.
+ */
+const IZR_FORMATION_APP_319 = false;
+
 const IZR_FORMATION_SEUIL = 8;        // bonnes réponses exigées, sur dix
 const IZR_FORMATION_ESSAIS_MAX = 8;   // envois acceptés par adresse IP…
 const IZR_FORMATION_FENETRE = 3600;   // …par heure
@@ -39,10 +45,10 @@ const IZR_FORMATION_QUIZ = [
         'r' => ['Non : il est gratuit pour tous les membres', 'Oui : c\'est l\'avantage principal du Premium', 'Oui, mais seulement hors ligne', 'Il est gratuit pendant 7 jours, puis payant']],
     ['q' => 'Comment un client résilie-t-il son abonnement pris en magasin ?', 'bonne' => 3,
         'r' => ['Il doit revenir au magasin', 'Il ne peut pas résilier avant un an', 'Il doit envoyer une lettre recommandée', 'En ligne, à tout moment, depuis son espace client ; l\'accès reste ouvert jusqu\'à la fin de la période payée']],
-    ['q' => 'Un client hésite à s\'engager. Quelle est la meilleure réponse ?', 'bonne' => 1,
-        'r' => ['Insister jusqu\'à ce qu\'il accepte', 'Lui proposer le mensuel : 7 jours d\'essai gratuit, rien n\'est prélevé pendant l\'essai, et il résilie en ligne quand il veut', 'Lui dire que l\'offre s\'arrête ce soir', 'Payer à sa place pour lui faire essayer']],
-    ['q' => 'Laquelle de ces pratiques est interdite ?', 'bonne' => 2,
-        'r' => ['Présenter l\'application gratuite avant de parler du Premium', 'Donner votre code à chaque client', 'Saisir vous-même la carte bancaire du client ou payer à sa place', 'Rappeler au client qu\'il peut résilier en ligne']],
+    ['q' => 'Quel avantage est réservé aux membres Premium ?', 'bonne' => 1,
+        'r' => ['Créer une balade', 'Créer un événement, comme un rassemblement ou un salon', 'Le guidage GPS à la voix', 'Le partage de son trajet avec un proche']],
+    ['q' => 'Un client vous parle d\'une fonction que vous ne trouvez pas dans l\'application. Que répondez-vous ?', 'bonne' => 2,
+        'r' => ['Qu\'elle est comprise dans le Premium', 'Qu\'elle arrivera dans la semaine', 'Qu\'elle n\'est pas disponible aujourd\'hui, et vous lui montrez ce qui existe', 'Qu\'il doit payer pour la voir apparaître']],
 ];
 
 header('Content-Type: text/html; charset=UTF-8');
@@ -240,6 +246,10 @@ $retour = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST';
 .fo-dial .c{border-left:3px solid var(--mute)}
 .fo-dial .v{border-left:3px solid #2F7BFF}
 .fo-dial b{color:var(--ink)}
+.fo-pro{margin:0 0 10px;border:1px solid var(--line);border-radius:16px;background:var(--deck)}
+.fo-pro summary{min-height:52px;padding:14px 18px;font-weight:600;color:var(--ink);cursor:pointer}
+.fo-pro[open]{border-color:#1F63E0}
+.fo-pro p{margin:0;padding:0 18px 12px}
 .fo-quiz fieldset{margin:0 0 18px;padding:16px 18px;border:1px solid var(--line);border-radius:16px;background:var(--deck)}
 .fo-quiz legend{padding:0 6px;font-weight:600;color:var(--ink)}
 .fo-quiz .faux{border-color:#D63030}
@@ -294,9 +304,9 @@ $retour = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST';
 
   <span class="kicker">Formation des vendeurs en magasin</span>
   <h1>Vendre IzenRide Premium en magasin</h1>
-  <p class="lede">Vingt minutes pour tout savoir : l'application, l'offre réservée à vos clients, le parcours de paiement, votre code vendeur et votre rétrocommission. À la fin, un questionnaire de dix questions ; votre code vendeur vous est envoyé par e-mail dès que vous le réussissez.</p>
+  <p class="lede">Vingt-cinq minutes pour tout savoir : l'application, l'offre réservée à vos clients, les arguments pour chaque motard, votre code vendeur et votre rétrocommission. À la fin, un questionnaire de dix questions ; votre code vendeur vous est envoyé par e-mail dès que vous le réussissez.</p>
   <ul class="fo-faits">
-    <li><b>20 min</b>de lecture</li>
+    <li><b>25 min</b>de lecture</li>
     <li><b>8 modules</b>puis 10 questions</li>
     <li><b>8 sur 10</b>pour valider</li>
     <li><b>5 %</b>pour vous sur vos ventes</li>
@@ -320,6 +330,8 @@ $retour = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST';
   </form>
 <?php endif; ?>
 
+  <div class="fo-carte"><p><b>Vous avez déjà suivi la formation ?</b> Votre code vendeur reste valable, vous n'avez rien à refaire. Lisez seulement ce qui a changé : <a href="#m1">l'application</a>, <a href="#m2">gratuit ou Premium</a>, <a href="#m6">les arguments par motard</a> et <a href="#m7">les objections</a>.</p></div>
+
   <nav class="fo-som" aria-label="Sommaire"><b>Sommaire</b>
     <ol>
       <li><a href="#m1">IzenRide en deux minutes</a></li>
@@ -327,7 +339,7 @@ $retour = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST';
       <li><a href="#m3">L'offre réservée à vos clients</a></li>
       <li><a href="#m4">Le parcours du client, pas à pas</a></li>
       <li><a href="#m5">Votre code vendeur et vos 5 %</a></li>
-      <li><a href="#m6">Bien vendre : la méthode</a></li>
+      <li><a href="#m6">Bien vendre : méthode et arguments</a></li>
       <li><a href="#m7">Répondre aux objections</a></li>
       <li><a href="#m8">Après la vente et règles du vendeur</a></li>
       <li><a href="#validation">Questionnaire et code vendeur</a></li>
@@ -336,33 +348,66 @@ $retour = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST';
 
   <section class="fo-mod" id="m1"><span class="fo-num">Module 1</span>
     <h2>IzenRide en deux minutes</h2>
-    <p>IzenRide est l'application des motards : un GPS pensé pour la moto, une communauté pour rouler ensemble, et des outils de sécurité sur la route. Elle se télécharge gratuitement sur iPhone et sur Android.</p>
+    <p>IzenRide est l'application des motards : un GPS pensé pour la moto, une communauté pour rouler ensemble, et des outils de sécurité. Elle se télécharge gratuitement sur iPhone et sur Android.</p>
     <div class="fo-defile"><table>
-      <thead><tr><th>Pilier</th><th>Ce que le motard y trouve</th></tr></thead>
+      <thead><tr><th>Pilier</th><th>Ce que le motard y trouve aujourd'hui</th></tr></thead>
       <tbody>
-        <tr><td><b>GPS moto</b></td><td>Guidage vocal virage par virage, itinéraires à étapes et cartes hors ligne.</td></tr>
-        <tr><td><b>Sorties et communauté</b></td><td>Balades et rassemblements près de chez lui, groupes et messagerie.</td></tr>
-        <tr><td><b>Sécurité</b></td><td>Alerte SOS aux membres à proximité et partage de trajet en direct.</td></tr>
+        <tr><td><b>GPS moto</b></td><td>Guidage à la voix virage par virage, itinéraires à étapes, zones de carte à télécharger pour rouler sans réseau.</td></tr>
+        <tr><td><b>Balades et communauté</b></td><td>Créer une balade et inviter des motards, rencontrer d'autres membres, discuter en privé ou en groupe.</td></tr>
+        <tr><td><b>Sécurité</b></td><td>Un bouton SOS qui alerte les motards proches avec la position, et un lien pour qu'un proche suive le trajet en direct, sans compte ni application.</td></tr>
+        <tr><td><b>Sa moto</b></td><td>Un garage pour présenter sa moto sur son profil.</td></tr>
       </tbody>
     </table></div>
-    <div class="fo-carte"><p><b>À retenir.</b> Votre client est déjà motard, il sort de votre magasin avec un casque ou une veste : IzenRide est la suite logique de son achat. Vous ne lui vendez pas un logiciel, vous lui proposez de mieux rouler.</p></div>
+    <h3>La démonstration d'une minute</h3>
+    <p>Installez l'application gratuite sur votre propre téléphone, puis montrez trois écrans, toujours dans cet ordre :</p>
+    <ol>
+      <li><b>La carte</b> : choisissez une destination et montrez l'itinéraire. «&nbsp;Ça, c'est gratuit.&nbsp;»</li>
+      <li><b>Les balades et événements</b> : montrez comment on en crée une. «&nbsp;Vous invitez vos amis en deux minutes.&nbsp;»</li>
+      <li><b>L'écran Premium</b>, depuis le profil : «&nbsp;Et voilà ce qui s'ajoute, avec notre tarif magasin.&nbsp;»</li>
+    </ol>
+    <div class="fo-carte fo-alerte"><p><b>Ne promettez pas un nombre de balades ou de motards dans votre région.</b> La communauté grandit, et elle varie d'un endroit à l'autre. Dites plutôt : «&nbsp;Créez la première balade du coin, et invitez vos amis.&nbsp;»</p></div>
+<?php if (IZR_FORMATION_APP_319) : ?>
+    <h3>Les nouveautés de la version 3.1.9</h3>
+    <p>Si le client a déjà l'application, faites-la mettre à jour d'abord.</p>
+<?php else : ?>
+    <h3>Ce qui arrive</h3>
+    <div class="fo-carte fo-alerte"><p><b>Ces nouveautés ne sont pas encore dans l'application de votre client.</b> Elles sont là pour que vous sachiez répondre. Ne les vendez pas comme déjà disponibles, et ne donnez pas de date.</p></div>
+<?php endif; ?>
+    <ul>
+      <li><b>Nouvelle carte et nouveau guidage</b>, en plein écran ou en paysage, avec étapes, stations, péages et infos trafic (Android).</li>
+      <li><b>Alertes avant les virages serrés</b>, réglables (Android). C'est une aide : le motard reste attentif à la route.</li>
+      <li><b>Région entière à télécharger</b> pour rouler sans réseau (Android).</li>
+      <li><b>Écran Apparence</b> : mode clair, sombre ou automatique, et inscription plus simple.</li>
+    </ul>
+    <p>Cette version demandera Android 10 au minimum.</p>
   </section>
 
   <section class="fo-mod" id="m2"><span class="fo-num">Module 2</span>
     <h2>Gratuit ou Premium : ce qui change vraiment</h2>
-    <p>L'application est complète en version gratuite. Le Premium ajoute des avantages pour ceux qui veulent profiter à fond de la communauté.</p>
+    <p>L'application gratuite suffit pour se faire guider et rouler avec ses amis. Le Premium s'adresse à celui qui veut <b>rencontrer, organiser et voir qui roule autour de lui</b>.</p>
     <div class="fo-defile"><table>
       <thead><tr><th>Fonction</th><th>Gratuit</th><th>Premium</th></tr></thead>
       <tbody>
-        <tr><td>Guidage GPS virage par virage</td><td><b>Inclus</b></td><td><b>Inclus</b></td></tr>
+        <tr><td>Guidage GPS à la voix</td><td><b>Inclus</b></td><td><b>Inclus</b></td></tr>
+        <tr><td>Créer une balade</td><td><b>Oui</b></td><td><b>Oui</b></td></tr>
+        <tr><td>Créer un événement (rassemblement, salon)</td><td>Non</td><td><b>Oui</b></td></tr>
+        <tr><td>Likes</td><td>30 par jour</td><td><b>Illimités</b></td></tr>
         <tr><td>Super-likes</td><td>1 par jour</td><td><b>5 par jour</b></td></tr>
-        <tr><td>Filtres de recherche avancés</td><td>Non</td><td><b>Oui</b></td></tr>
         <tr><td>Voir les profils qui vous ont aimé</td><td>Non</td><td><b>Oui</b></td></tr>
+        <tr><td>Filtres de recherche avancés</td><td>Non</td><td><b>Oui</b></td></tr>
         <tr><td>Voir les motards à proximité sur la carte</td><td>Non</td><td><b>Oui</b></td></tr>
-        <tr><td>Historique de position</td><td>Limité</td><td><b>Jusqu'à 30 jours</b></td></tr>
+        <tr><td>Plusieurs motos dans son garage</td><td>Une seule</td><td><b>Jusqu'à cinq</b></td></tr>
+        <tr><td>Historique de position</td><td>7 jours</td><td><b>30 jours</b></td></tr>
       </tbody>
     </table></div>
-    <div class="fo-carte fo-alerte"><p><b>Ne dites jamais que le GPS est payant.</b> Le guidage est gratuit pour tous les membres. Promettre le contraire, c'est un client déçu, un remboursement, et une rétrocommission qui disparaît.</p></div>
+    <p><b>Un «&nbsp;like&nbsp;»</b>, c'est le geste par lequel un motard montre à un autre qu'il aimerait faire connaissance. Si c'est réciproque, ils peuvent se parler.</p>
+    <h3>Ce que vous ne dites jamais</h3>
+    <div class="fo-carte fo-alerte"><ul>
+      <li><b>Que le GPS est payant.</b> Il est gratuit pour tous : promettre le contraire, c'est un remboursement et une rétrocommission perdue.</li>
+      <li><b>Que l'application appelle les secours ou prévient la famille toute seule.</b> Le SOS alerte les motards proches. En cas d'urgence, c'est le <b>112</b>, et c'est au motard d'appeler ses proches.</li>
+      <li><b>Qu'elle détecte les chutes.</b></li>
+      <li><b>Qu'une fonction «&nbsp;à venir&nbsp;» est disponible.</b> Si vous ne la trouvez pas sur votre téléphone, elle n'existe pas pour votre client.</li>
+    </ul></div>
   </section>
 
   <section class="fo-mod" id="m3"><span class="fo-num">Module 3</span>
@@ -396,13 +441,13 @@ $retour = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST';
       <li><b>Il paie sur la page sécurisée de Stripe</b>, avec sa carte et son adresse e-mail.</li>
       <li><b>Il télécharge l'application et crée son compte</b> avec la même adresse e-mail : c'est elle qui rattache son Premium à son compte.</li>
     </ol>
-    <figure class="fo-fig"><img class="fo-tel" src="/assets/img/formation/page-client.jpg" alt="La page ouverte par le QR code : un cadre « Code vendeur », puis les forfaits mensuel et annuel avec leur tarif public barré." width="390" height="1180" loading="lazy"><figcaption>Ce que voit le client après avoir scanné le QR code de votre magasin.</figcaption></figure>
-    <div class="fo-carte fo-fort"><p><b>L'adresse e-mail est la clé.</b> Si le client paie avec une adresse et crée son compte avec une autre, son Premium ne s'active pas. Faites-lui répéter : « même adresse e-mail pour le paiement et pour le compte ».</p></div>
+    <figure class="fo-fig"><img class="fo-tel" src="/assets/img/formation/page-client.jpg" alt="La page ouverte par le QR code : un cadre «&nbsp;Code vendeur&nbsp;», puis les forfaits mensuel et annuel avec leur tarif public barré." width="390" height="1180" loading="lazy"><figcaption>Ce que voit le client après avoir scanné le QR code de votre magasin.</figcaption></figure>
+    <div class="fo-carte fo-fort"><p><b>L'adresse e-mail est la clé.</b> Si le client paie avec une adresse et crée son compte avec une autre, son Premium ne s'active pas. Faites-lui répéter : «&nbsp;même adresse e-mail pour le paiement et pour le compte&nbsp;».</p></div>
   </section>
 
   <section class="fo-mod" id="m5"><span class="fo-num">Module 5</span>
     <h2>Votre code vendeur et vos 5 %</h2>
-    <p>Votre code est personnel : six caractères, lettres et chiffres, par exemple « K7M 2QF ». Vous le recevez par e-mail dès que vous réussissez le questionnaire en bas de cette page.</p>
+    <p>Votre code est personnel : six caractères, lettres et chiffres, par exemple «&nbsp;K7M 2QF&nbsp;». Vous le recevez par e-mail dès que vous réussissez le questionnaire en bas de cette page.</p>
     <h3>Les quatre règles du code</h3>
     <ul>
       <li><b>Il se donne à chaque client</b>, avant qu'il choisisse son forfait.</li>
@@ -422,23 +467,74 @@ $retour = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST';
       </tbody>
     </table></div>
     <div class="fo-carte"><p><b>La qualité paie plus que la quantité.</b> Un mensuel ne vous rapporte que si le client reste abonné, et un remboursement retire votre part. Un client bien informé, qui sait ce qu'il achète, vaut plus que trois clients pressés. Votre magasin voit vos ventes, mais aussi vos résiliations.</p></div>
-    <figure class="fo-fig"><img src="/assets/img/formation/suivi-vendeurs.jpg" alt="Le tableau « Vendeurs en magasin » de l'espace pro : pour chaque vendeur, son code, ses forfaits et le montant encaissé." width="750" height="475" loading="lazy"><figcaption>Le suivi que voit le responsable de votre magasin (exemple fictif).</figcaption></figure>
+    <figure class="fo-fig"><img src="/assets/img/formation/suivi-vendeurs.jpg" alt="Le tableau «&nbsp;Vendeurs en magasin&nbsp;» de l'espace pro : pour chaque vendeur, son code, ses forfaits et le montant encaissé." width="750" height="475" loading="lazy"><figcaption>Le suivi que voit le responsable de votre magasin (exemple fictif).</figcaption></figure>
   </section>
 
   <section class="fo-mod" id="m6"><span class="fo-num">Module 6</span>
-    <h2>Bien vendre : la méthode en quatre temps</h2>
+    <h2>Bien vendre : la méthode et les arguments</h2>
+    <p>Quatre temps, puis un argument pour chaque motard.</p>
     <h3>1. Repérer le bon moment</h3>
     <p>À l'encaissement, pendant l'essayage d'un casque, ou quand le client parle d'une balade, d'un voyage ou d'un nouveau permis. Jamais quand il est pressé.</p>
     <h3>2. Poser une question, pas réciter un argumentaire</h3>
     <ul>
-      <li>« Vous roulez plutôt seul ou en groupe ? »</li>
-      <li>« Vous utilisez quoi comme GPS sur la moto ? »</li>
-      <li>« Vous connaissez les sorties organisées dans le coin ? »</li>
+      <li>«&nbsp;Vous roulez plutôt seul ou en groupe&nbsp;?&nbsp;»</li>
+      <li>«&nbsp;Vous utilisez quoi comme GPS sur la moto&nbsp;?&nbsp;»</li>
+      <li>«&nbsp;Vous organisez des balades, avec des amis ou un club&nbsp;?&nbsp;»</li>
     </ul>
     <h3>3. Présenter en trente secondes</h3>
-    <div class="fo-carte"><p>« IzenRide, c'est un GPS fait pour la moto, gratuit, avec les sorties et les motards autour de vous. Et en passant par notre magasin, vous avez le Premium à 6,99 € au lieu de 9,99 €, avec une semaine d'essai gratuite. Vous scannez le sticker, ça prend une minute. »</p></div>
+    <div class="fo-carte"><p>«&nbsp;IzenRide, c'est un GPS fait pour la moto, gratuit, avec une communauté de motards. Le Premium, c'est pour rencontrer du monde et organiser vos rassemblements. En passant par notre magasin, vous l'avez à 6,99 € au lieu de 9,99 €, avec une semaine d'essai gratuite. Vous scannez le sticker, ça prend une minute.&nbsp;»</p></div>
     <h3>4. Accompagner jusqu'au bout</h3>
-    <p>Montrez le sticker, donnez votre code, et restez à côté du client pendant qu'il paie. Terminez toujours par : « Créez votre compte avec la même adresse e-mail. »</p>
+    <p>Montrez le sticker, donnez votre code, et restez à côté du client pendant qu'il paie. Terminez toujours par : «&nbsp;Créez votre compte avec la même adresse e-mail.&nbsp;»</p>
+    <h3>Un argument pour chaque motard</h3>
+    <p>Touchez un profil pour l'ouvrir.</p>
+    <details class="fo-pro"><summary>Il débute ou vient d'avoir son permis</summary>
+      <p><b>La question :</b> «&nbsp;Vous avez déjà des amis qui roulent&nbsp;?&nbsp;»</p>
+      <p><b>Ce qui l'intéresse :</b> Le GPS à la voix, gratuit, et les balades qu'il peut créer ou rejoindre.</p>
+      <p><b>À dire :</b> «&nbsp;Le GPS est gratuit. Et avec le Premium, vous rencontrez des motards sans compter vos likes. Vous avez une semaine pour voir si ça vous plaît.&nbsp;»</p>
+      <p><b>Le forfait :</b> Mensuel, pour l'essai gratuit.</p>
+    </details>
+    <details class="fo-pro"><summary>Il roule seul et cherche du monde</summary>
+      <p><b>La question :</b> «&nbsp;Ça vous dirait de ne plus rouler seul&nbsp;?&nbsp;»</p>
+      <p><b>Ce qui l'intéresse :</b> Likes illimités, profils qui l'ont aimé, motards à proximité sur la carte.</p>
+      <p><b>À dire :</b> «&nbsp;En gratuit, vous avez 30 likes par jour et vous ne savez pas qui vous a aimé. En Premium, vous le voyez tout de suite.&nbsp;»</p>
+      <p><b>Le forfait :</b> Mensuel pour essayer, annuel s'il est convaincu. C'est votre meilleur client.</p>
+    </details>
+    <details class="fo-pro"><summary>Il organise des balades ou fait partie d'un club</summary>
+      <p><b>La question :</b> «&nbsp;Comment prévenez-vous les participants aujourd'hui&nbsp;?&nbsp;»</p>
+      <p><b>Ce qui l'intéresse :</b> Création d'événements, groupes et messagerie.</p>
+      <p><b>À dire :</b> «&nbsp;Les balades, c'est gratuit. Mais pour annoncer un rassemblement ou un salon, il faut le Premium.&nbsp;»</p>
+      <p><b>Le forfait :</b> Annuel : il s'en sert toute la saison.</p>
+    </details>
+    <details class="fo-pro"><summary>Il voyage à moto</summary>
+      <p><b>La question :</b> «&nbsp;Votre prochain grand trajet, c'est où&nbsp;?&nbsp;»</p>
+      <p><b>Ce qui l'intéresse :</b> Étapes, cartes sans réseau, lien de suivi pour la famille : tout est gratuit. En Premium, 30 jours d'historique au lieu de 7.</p>
+      <p><b>À dire :</b> «&nbsp;Votre famille vous suit sur une carte, sans rien installer. Le lien s'arrête tout seul au bout de 24 heures.&nbsp;»</p>
+      <p><b>Le forfait :</b> Le gratuit d'abord. L'annuel s'il veut garder la trace d'un long voyage ou rencontrer des motards en route.</p>
+    </details>
+    <details class="fo-pro"><summary>Il roule tous les jours pour aller travailler</summary>
+      <p><b>La question :</b> «&nbsp;Vous roulez aussi le week-end&nbsp;?&nbsp;»</p>
+      <p><b>Ce qui l'intéresse :</b> Le GPS gratuit couvre son besoin.</p>
+      <p><b>À dire :</b> «&nbsp;Pour le trajet du matin, la version gratuite suffit. Si vous voulez rouler accompagné le week-end, essayez le Premium une semaine.&nbsp;»</p>
+      <p><b>Le forfait :</b> Ne forcez pas : le mensuel, seulement s'il veut rencontrer du monde.</p>
+    </details>
+    <details class="fo-pro"><summary>Il pense d'abord à sa sécurité</summary>
+      <p><b>La question :</b> «&nbsp;Quelqu'un sait où vous êtes quand vous roulez seul&nbsp;?&nbsp;»</p>
+      <p><b>Ce qui l'intéresse :</b> Partage de trajet en direct et bouton SOS, gratuits.</p>
+      <p><b>À dire :</b> «&nbsp;Un proche voit où vous êtes, et le bouton SOS alerte les motards autour. Pour les secours, vous appelez toujours le 112.&nbsp;»</p>
+      <p><b>Le forfait :</b> Le gratuit d'abord. Ne vendez jamais le Premium comme une protection.</p>
+    </details>
+    <details class="fo-pro"><summary>Il a plusieurs motos</summary>
+      <p><b>La question :</b> «&nbsp;Vous avez combien de machines au garage&nbsp;?&nbsp;»</p>
+      <p><b>Ce qui l'intéresse :</b> Plusieurs motos sur le profil, en Premium.</p>
+      <p><b>À dire :</b> «&nbsp;En gratuit, une seule moto. En Premium, vous en montrez jusqu'à cinq.&nbsp;»</p>
+      <p><b>Le forfait :</b> Annuel.</p>
+    </details>
+    <details class="fo-pro"><summary>Il a déjà une application GPS</summary>
+      <p><b>La question :</b> «&nbsp;Et elle vous fait rencontrer des motards&nbsp;?&nbsp;»</p>
+      <p><b>Ce qui l'intéresse :</b> La communauté, pas le GPS.</p>
+      <p><b>À dire :</b> «&nbsp;Gardez votre GPS, c'est très bien. IzenRide, c'est pour les gens avec qui vous allez rouler.&nbsp;»</p>
+      <p><b>Le forfait :</b> Mensuel, pour l'essai gratuit.</p>
+    </details>
     <h3>Quel forfait conseiller ?</h3>
     <ul>
       <li><b>Le client veut essayer sans risque</b> : le mensuel, pour ses 7 jours d'essai.</li>
@@ -448,23 +544,28 @@ $retour = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST';
 
   <section class="fo-mod" id="m7"><span class="fo-num">Module 7</span>
     <h2>Répondre aux objections</h2>
-    <div class="fo-dial"><p class="c"><b>Client :</b> « J'ai déjà un GPS sur mon téléphone. »</p><p class="v"><b>Vous :</b> « Celui-ci est fait pour la moto, et il est gratuit : vous pouvez garder les deux. Le Premium, c'est pour la communauté : voir les motards autour de vous et les sorties. »</p></div>
-    <div class="fo-dial"><p class="c"><b>Client :</b> « Je ne veux pas d'un abonnement de plus. »</p><p class="v"><b>Vous :</b> « Je comprends. Vous avez sept jours d'essai gratuits sur le mensuel, et vous résiliez en ligne en deux clics, quand vous voulez. »</p></div>
-    <div class="fo-dial"><p class="c"><b>Client :</b> « C'est trop cher. »</p><p class="v"><b>Vous :</b> « En passant par nous, c'est 6,99 € au lieu de 9,99 €. Et l'annuel revient à 5 € par mois. »</p></div>
-    <div class="fo-dial"><p class="c"><b>Client :</b> « Je vais y réfléchir. »</p><p class="v"><b>Vous :</b> « Bien sûr. L'application est gratuite, téléchargez-la déjà. Le tarif partenaire reste disponible en scannant notre sticker, et je vous redonne mon code quand vous revenez. »</p></div>
-    <div class="fo-dial"><p class="c"><b>Client :</b> « Je n'aime pas donner ma carte sur Internet. »</p><p class="v"><b>Vous :</b> « Le paiement passe par Stripe, un service de paiement sécurisé. Ni le magasin ni IzenRide ne voient votre carte. »</p></div>
-    <div class="fo-dial"><p class="c"><b>Client :</b> « Et si ça ne me plaît pas ? »</p><p class="v"><b>Vous :</b> « Vous avez quatorze jours pour vous rétracter et être remboursé, et vous pouvez résilier à tout moment ensuite. »</p></div>
-    <div class="fo-carte"><p><b>Un « non » reste un « non ».</b> N'insistez pas. Un client forcé résilie, se fait rembourser et garde un mauvais souvenir du magasin.</p></div>
+    <div class="fo-dial"><p class="c"><b>Client :</b> «&nbsp;J'ai déjà un GPS sur mon téléphone.&nbsp;»</p><p class="v"><b>Vous :</b> «&nbsp;Celui-ci est fait pour la moto, et il est gratuit : vous pouvez garder les deux. Le Premium, c'est pour la communauté : rencontrer des motards et voir qui roule autour de vous.&nbsp;»</p></div>
+    <div class="fo-dial"><p class="c"><b>Client :</b> «&nbsp;Je ne veux pas d'un abonnement de plus.&nbsp;»</p><p class="v"><b>Vous :</b> «&nbsp;Je comprends. Vous avez sept jours d'essai gratuits sur le mensuel, et vous résiliez en ligne en deux clics, quand vous voulez.&nbsp;»</p></div>
+    <div class="fo-dial"><p class="c"><b>Client :</b> «&nbsp;C'est trop cher.&nbsp;»</p><p class="v"><b>Vous :</b> «&nbsp;En passant par nous, c'est 6,99 € au lieu de 9,99 €. Et l'annuel revient à 5 € par mois.&nbsp;»</p></div>
+    <div class="fo-dial"><p class="c"><b>Client :</b> «&nbsp;Je vais y réfléchir.&nbsp;»</p><p class="v"><b>Vous :</b> «&nbsp;Bien sûr. L'application est gratuite, téléchargez-la déjà. Le tarif partenaire reste disponible en scannant notre sticker, et je vous redonne mon code quand vous revenez.&nbsp;»</p></div>
+    <div class="fo-dial"><p class="c"><b>Client :</b> «&nbsp;Je n'aime pas donner ma carte sur Internet.&nbsp;»</p><p class="v"><b>Vous :</b> «&nbsp;Le paiement passe par Stripe, un service de paiement sécurisé. Ni le magasin ni IzenRide ne voient votre carte.&nbsp;»</p></div>
+    <div class="fo-dial"><p class="c"><b>Client :</b> «&nbsp;Et si ça ne me plaît pas&nbsp;?&nbsp;»</p><p class="v"><b>Vous :</b> «&nbsp;Vous avez quatorze jours pour vous rétracter et être remboursé, et vous pouvez résilier à tout moment ensuite.&nbsp;»</p></div>
+    <div class="fo-dial"><p class="c"><b>Client :</b> «&nbsp;J'ai déjà Waze, Calimoto ou Liberty Rider.&nbsp;»</p><p class="v"><b>Vous :</b> «&nbsp;Très bien, gardez-la. IzenRide est gratuit, essayez-le à côté. Ce que vous y trouverez en plus, ce sont des motards avec qui rouler.&nbsp;»</p></div>
+    <div class="fo-dial"><p class="c"><b>Client :</b> «&nbsp;Concrètement, le Premium m'apporte quoi&nbsp;?&nbsp;»</p><p class="v"><b>Vous :</b> «&nbsp;Trois choses : des likes illimités, savoir qui vous a aimé, et pouvoir créer des événements. Si vous voulez seulement le GPS, restez en gratuit.&nbsp;»</p></div>
+    <div class="fo-dial"><p class="c"><b>Client :</b> «&nbsp;Est-ce que ça marche sans réseau&nbsp;?&nbsp;»</p><p class="v"><b>Vous :</b> «&nbsp;Oui, sur les zones et les trajets que vous téléchargez avant de partir. Sans réseau, l'application ne calcule pas de nouvel itinéraire, et le SOS ne peut pas alerter les autres motards : il faut appeler le 112.&nbsp;»</p></div>
+    <div class="fo-dial"><p class="c"><b>Client :</b> «&nbsp;Et ma vie privée&nbsp;?&nbsp;»</p><p class="v"><b>Vous :</b> «&nbsp;Vous pouvez créer des zones de confidentialité, par exemple autour de chez vous. Et quand vous partagez un trajet, le lien s'arrête au bout de 24 heures.&nbsp;»</p></div>
+    <div class="fo-dial"><p class="c"><b>Client :</b> «&nbsp;Ça vide ma batterie&nbsp;?&nbsp;»</p><p class="v"><b>Vous :</b> «&nbsp;Comme tous les GPS, le guidage consomme. Pour un long trajet, branchez votre téléphone sur la moto.&nbsp;»</p></div>
+    <div class="fo-carte"><p><b>Un «&nbsp;non&nbsp;» reste un «&nbsp;non&nbsp;».</b> N'insistez pas. Un client forcé résilie, se fait rembourser et garde un mauvais souvenir du magasin.</p></div>
   </section>
 
   <section class="fo-mod" id="m8"><span class="fo-num">Module 8</span>
     <h2>Après la vente, et les règles du vendeur</h2>
     <h3>Les questions qui reviennent</h3>
     <ul>
-      <li><b>« Mon Premium n'apparaît pas. »</b> Vérifiez qu'il a créé son compte avec l'adresse e-mail du paiement. Sinon, il écrit à <a href="mailto:support@izenride.fr">support@izenride.fr</a> en indiquant cette adresse.</li>
-      <li><b>« Comment je résilie ? »</b> Depuis son espace client : le lien « Gérer ou résilier mon abonnement » est sur la page du QR code et dans son e-mail de confirmation.</li>
-      <li><b>« Où est ma facture ? »</b> Dans le même espace client, et dans le reçu envoyé par e-mail.</li>
-      <li><b>« Je veux être remboursé. »</b> Pendant quatorze jours, il écrit à IZEN RIDE depuis l'adresse e-mail du paiement.</li>
+      <li><b>«&nbsp;Mon Premium n'apparaît pas.&nbsp;»</b> Vérifiez qu'il a créé son compte avec l'adresse e-mail du paiement. Sinon, il écrit à <a href="mailto:support@izenride.fr">support@izenride.fr</a> en indiquant cette adresse.</li>
+      <li><b>«&nbsp;Comment je résilie&nbsp;?&nbsp;»</b> Depuis son espace client : le lien «&nbsp;Gérer ou résilier mon abonnement&nbsp;» est sur la page du QR code et dans son e-mail de confirmation. C'est là qu'il résilie, pas dans l'application.</li>
+      <li><b>«&nbsp;Où est ma facture&nbsp;?&nbsp;»</b> Dans le même espace client, et dans le reçu envoyé par e-mail.</li>
+      <li><b>«&nbsp;Je veux être remboursé.&nbsp;»</b> Pendant quatorze jours, il écrit à IZEN RIDE depuis l'adresse e-mail du paiement.</li>
     </ul>
     <h3>Ce que vous ne faites jamais</h3>
     <div class="fo-carte fo-alerte">
