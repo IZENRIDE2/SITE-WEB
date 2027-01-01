@@ -4,19 +4,19 @@
    Pour les enlever : ce fichier, sa balise <link> et le bloc « Vœux 2027 » d'index.html.
    Couleurs : la charte (noir, bleus de marque, blanc).
    ========================================================================== */
-.voeux{position:relative;display:flex;align-items:center;gap:24px;width:fit-content;max-width:600px;margin-bottom:30px;padding:16px 24px 16px 22px;border-radius:var(--r-lg,16px);overflow:hidden;isolation:isolate;
+.voeux{position:relative;display:flex;align-items:center;gap:1.5rem;width:fit-content;max-width:37.5rem;margin-bottom:1.875rem;padding:1rem 1.5rem 1rem 1.375rem;border-radius:var(--r-lg,1rem);overflow:hidden;isolation:isolate;
   background:radial-gradient(90% 190% at 10% 50%,color-mix(in srgb,var(--signal) 30%,transparent),transparent 72%),#07122A; /* color.bg.overlay */
   border:1px solid color-mix(in srgb,var(--signal) 48%,transparent)}
-.voeux-an{flex:none;display:grid;gap:7px;width:112px}
+.voeux-an{flex:none;display:grid;gap:.4375rem;width:7rem}
 .voeux-an b{font:700 3.9rem/.8 var(--display);text-align:center;background:linear-gradient(180deg,var(--ink) 35%,var(--glow));-webkit-background-clip:text;background-clip:text;color:transparent}
-.voeux-an svg{display:block;width:100%;height:12px;overflow:visible}
+.voeux-an svg{display:block;width:100%;height:.75rem;overflow:visible}
 .voeux-an path{fill:none;stroke-width:3;stroke-linecap:round}
 .voeux-an .voie{stroke:color-mix(in srgb,var(--glow) 26%,transparent)}
 .voeux-an .trace{stroke:var(--signal);stroke-dasharray:1;animation:voeux-trace 1.8s cubic-bezier(.65,0,.25,1) .4s backwards}
 .voeux-an .depart{fill:var(--trail)}
-.voeux-an .arrivee{fill:var(--ink);stroke:var(--signal);stroke-width:3;transform-origin:106px 6px;animation:voeux-arrivee .5s cubic-bezier(.2,1.6,.4,1) 2s backwards}
+.voeux-an .arrivee{fill:var(--ink);stroke:var(--signal);stroke-width:3;transform-origin:6.625rem .375rem;animation:voeux-arrivee .5s cubic-bezier(.2,1.6,.4,1) 2s backwards}
 .voeux-texte{min-width:0;font:400 1rem/1.45 var(--body);color:color-mix(in srgb,var(--ink) 84%,transparent);text-wrap:pretty}
-.voeux-titre{margin-bottom:4px;font:600 1.35rem/1.15 var(--body);letter-spacing:-.01em;color:var(--ink)}
+.voeux-titre{margin-bottom:.25rem;font:600 1.35rem/1.15 var(--body);letter-spacing:-.01em;color:var(--ink)}
 /* Trois éclats bleus à l'arrivée de la page, deux fois, puis plus rien. */
 .voeux-feux{position:absolute;inset:0;z-index:-1;width:100%;height:100%}
 .voeux-feux path{fill:none;stroke:var(--glow);stroke-width:1.8;stroke-linecap:round;stroke-dasharray:0 2;opacity:0;animation:voeux-eclat 1.5s ease-out 2.1s 2}
@@ -26,11 +26,11 @@
 @keyframes voeux-arrivee{from{transform:scale(0)}to{transform:none}}
 @keyframes voeux-eclat{0%{opacity:.9;stroke-dasharray:0 2;stroke-dashoffset:0}45%{opacity:.9;stroke-dasharray:.5 2;stroke-dashoffset:-.2}100%{opacity:0;stroke-dasharray:0 2;stroke-dashoffset:-1}}
 /* Avec l'ouverture de la page, le message arrive en même temps que le titre. */
-.intro-on .voeux{opacity:0;transform:translateY(26px);animation:heroIn .9s cubic-bezier(.2,.8,.2,1) 1.45s forwards}
+.intro-on .voeux{opacity:0;transform:translateY(1.625rem);animation:heroIn .9s cubic-bezier(.2,.8,.2,1) 1.45s forwards}
 .intro-on.intro-fast .voeux{animation-delay:.25s}
 @media (max-width:600px){
-  .voeux{width:auto;gap:16px;margin-bottom:26px;padding:14px 16px}
-  .voeux-an{width:84px;gap:5px}
+  .voeux{width:auto;gap:1rem;margin-bottom:1.625rem;padding:.875rem 1rem}
+  .voeux-an{width:5.25rem;gap:.3125rem}
   .voeux-an b{font-size:2.9rem}
   .voeux-texte{font-size:.94rem;line-height:1.4}
   .voeux-titre{font-size:1.15rem}

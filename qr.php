@@ -104,31 +104,31 @@ if ($etat !== 'valide') {
 <link rel="stylesheet" href="/assets/css/site.css?v=20261210b">
 <link rel="stylesheet" href="/assets/css/page.css?v=20261102">
 <style>
-.qr-accueil{max-width:560px;margin:calc(68px + clamp(40px,10vw,96px)) auto clamp(48px,10vw,112px);padding:0 20px;text-align:center}
-.qr-accueil h1{font-family:var(--body);font-weight:700;font-size:clamp(2.2rem,6vw,3.2rem);line-height:1.05;letter-spacing:-.03em;margin:14px 0 16px}
-.qr-accueil .lede{color:var(--mute);margin:0 0 32px}
-.qr-accueil .btn{min-height:52px;justify-content:center}
-.qr-accueil .qr-note{margin:24px 0 0;font-size:.95rem;color:var(--mute)}
-.qr-forfaits{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;text-align:left}
-.qr-forfait{display:flex;flex-direction:column;gap:8px;padding:20px;border:1px solid var(--line);border-radius:16px;background:var(--deck)}
+.qr-accueil{max-width:35rem;margin:calc(4.25rem + clamp(2.5rem,10vw,6rem)) auto clamp(3rem,10vw,7rem);padding:0 1.25rem;text-align:center}
+.qr-accueil h1{font-family:var(--body);font-weight:700;font-size:clamp(2.2rem,6vw,3.2rem);line-height:1.05;letter-spacing:-.03em;margin:.875rem 0 1rem}
+.qr-accueil .lede{color:var(--mute);margin:0 0 2rem}
+.qr-accueil .btn{min-height:3.25rem;justify-content:center}
+.qr-accueil .qr-note{margin:1.5rem 0 0;font-size:.95rem;color:var(--mute)}
+.qr-forfaits{display:grid;grid-template-columns:repeat(auto-fit,minmax(13.75rem,1fr));gap:.875rem;text-align:left}
+.qr-forfait{display:flex;flex-direction:column;gap:.5rem;padding:1.25rem;border:1px solid var(--line);border-radius:1rem;background:var(--deck)}
 .qr-forfait h2{margin:0;font-size:1.1rem;font-weight:600}
-.qr-officiel{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px;color:var(--mute)}
+.qr-officiel{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;color:var(--mute)}
 .qr-officiel s{font-size:1.15rem}
-.qr-remise{padding:2px 8px;border:1px solid var(--line);border-radius:8px;font-size:.85rem;font-weight:600;color:var(--ink)}
+.qr-remise{padding:2px .5rem;border:1px solid var(--line);border-radius:.5rem;font-size:.85rem;font-weight:600;color:var(--ink)}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .qr-prix{margin:0;color:var(--mute)}
 .qr-prix b{font-size:2rem;font-weight:700;color:var(--ink)}
-.qr-detail{margin:0 0 8px;font-size:.95rem;color:var(--mute);flex:1}
-.qr-choix{display:grid;gap:14px;text-align:left}
-.qr-vendeur{display:grid;gap:6px;padding:20px;border:1px solid var(--line);border-radius:16px;background:var(--deck)}
+.qr-detail{margin:0 0 .5rem;font-size:.95rem;color:var(--mute);flex:1}
+.qr-choix{display:grid;gap:.875rem;text-align:left}
+.qr-vendeur{display:grid;gap:.375rem;padding:1.25rem;border:1px solid var(--line);border-radius:1rem;background:var(--deck)}
 .qr-vendeur>label{font-weight:600;font-size:1.05rem}
 .qr-aide{margin:0;font-size:.9rem;color:var(--mute)}
-.qr-vendeur input[type=text]{min-height:52px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:#000;color:var(--ink);font:inherit;font-size:1.25rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase}
-.qr-vendeur input[type=text]:focus-visible{outline:2px solid var(--glow,#6FA6FF);outline-offset:3px}
+.qr-vendeur input[type=text]{min-height:3.25rem;padding:0 .875rem;border:1px solid var(--line);border-radius:.75rem;background:#000;color:var(--ink);font:inherit;font-size:1.25rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase}
+.qr-vendeur input[type=text]:focus-visible{outline:2px solid var(--glow,#6FA6FF);outline-offset:.1875rem}
 .qr-vendeur input[aria-invalid=true]{border-color:#F04A4A}
-.qr-sans{display:flex;align-items:center;gap:10px;min-height:44px;font-size:.95rem;color:var(--mute)}
-.qr-sans input{width:22px;height:22px;accent-color:#1F63E0}
-.qr-erreur{margin:0;padding:12px 14px;border:1px solid #F04A4A;border-radius:12px;color:#FFB4B4;font-size:.95rem}
+.qr-sans{display:flex;align-items:center;gap:.625rem;min-height:2.75rem;font-size:.95rem;color:var(--mute)}
+.qr-sans input{width:1.375rem;height:1.375rem;accent-color:#1F63E0}
+.qr-erreur{margin:0;padding:.75rem .875rem;border:1px solid #F04A4A;border-radius:.75rem;color:#FFB4B4;font-size:.95rem}
 .qr-forfait .btn{width:100%;cursor:pointer;font:inherit;font-weight:600}
 </style>
 </head>
