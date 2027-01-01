@@ -1,19 +1,22 @@
 /* ===== Écrans de l'application =====
-   Pour publier de nouveaux écrans : déposez les images (540 × 1119 px conseillé, en .webp ou .jpg)
+   Pour publier de nouveaux écrans : déposez les images (720 × 1472 px conseillé, en .webp ou .jpg)
    dans assets/screens/ puis modifiez, ajoutez ou retirez des lignes ci-dessous.
    L'ordre de la liste est l'ordre d'affichage. */
 const SCREENS = [
-  { file: "v319b-bienvenue.webp",   name: "Bienvenue",       desc: "Écran d'accueil : présentation des croisements et de la zone de confidentialité." },
-  { file: "v319b-carte.webp",       name: "Carte",           desc: "Accès direct à l'itinéraire, aux croisements, au partage de position, au SOS et aux stations." },
-  { file: "v319b-itineraire.webp",  name: "Itinéraire",      desc: "Saisie du départ, de l'arrivée et des étapes avant le guidage vocal." },
-  { file: "v319b-croisements.webp", name: "Croisements",     desc: "Les riders croisés, sur la même route ou au même endroit, avec leur moto (photos de profil d'illustration)." },
-  { file: "v319b-match.webp",       name: "Match",           desc: "Mise en relation avec des riders selon votre style de conduite (photo de profil d'illustration)." },
-  { file: "v319b-groupe.webp",      name: "Groupe",          desc: "Discussion de groupe avec proposition de sortie et réponses de chaque membre (photos de profil d'illustration)." },
-  { file: "v319b-agenda.webp",      name: "Sorties",         desc: "Agenda des balades, expositions, salons et rassemblements à venir." },
-  { file: "v319b-profil.webp",      name: "Profil",          desc: "Statistiques de sorties et de kilomètres, riders croisés et « Mon code »." },
-  { file: "v319b-precision.webp",   name: "Précision",       desc: "Réglage de la précision de votre position : 50 m, 500 m ou 5 km." },
-  { file: "v319b-hors-ligne.webp",  name: "Hors ligne",      desc: "Téléchargement des régions pour utiliser la carte et le guidage sans réseau." },
-  { file: "v319b-premium.webp",     name: "Premium",         desc: "Comparatif des offres Gratuit et Premium." }
+  { file: "v319c-guidage.webp",       name: "Guidage",       desc: "Consigne, tracé, vitesse, distance restante et heure d'arrivée (écran de l'iPhone)." },
+  { file: "v319c-carte.webp",         name: "Carte",         desc: "Accès direct à l'itinéraire, aux croisements, au partage de position, au SOS et aux stations." },
+  { file: "v319c-itineraire.webp",    name: "Itinéraire",    desc: "Départ, arrivée et étapes, avec la durée, la distance et l'heure d'arrivée avant de partir." },
+  { file: "v319c-messages.webp",      name: "Messages",      desc: "Vos conversations et vos groupes, avec les messages non lus (photos de profil d'illustration)." },
+  { file: "v319c-groupe.webp",        name: "Groupe",        desc: "Discussion de groupe avec proposition de sortie et réponses de chaque membre (photos de profil d'illustration)." },
+  { file: "v319c-agenda.webp",        name: "Sorties",       desc: "Agenda des balades, expositions, salons et rassemblements à venir." },
+  { file: "v319c-match.webp",         name: "Match",         desc: "Mise en relation avec des riders selon votre style de conduite (photo de profil d'illustration)." },
+  { file: "v319c-croisements.webp",   name: "Croisements",   desc: "Les riders croisés, sur la même route ou au même endroit, avec leur moto (photos de profil d'illustration)." },
+  { file: "v319c-profil.webp",        name: "Profil",        desc: "Statistiques de sorties et de kilomètres, riders croisés et « Mon code »." },
+  { file: "v319c-historique.webp",    name: "Historique",    desc: "Chaque trajet archivé avec son tracé, sa distance, sa durée et sa vitesse moyenne." },
+  { file: "v319c-apparence.webp",     name: "Apparence",     desc: "Les couleurs de l'application, au choix : « Nuit bleue », « Piste », « Haute visibilité »…" },
+  { file: "v319c-hors-ligne.webp",    name: "Hors ligne",    desc: "Téléchargement des régions pour utiliser la carte et le guidage sans réseau." },
+  { file: "v319c-precision.webp",     name: "Précision",     desc: "Réglage de la précision de votre position : 50 m, 500 m ou 5 km." },
+  { file: "v319c-premium.webp",       name: "Premium",       desc: "Comparatif des offres Gratuit et Premium." }
 ];
 
 /* Message saisonnier : un bloc qui porte data-fin="AAAA-MM-JJ" quitte la page ce jour-là (heure de Paris). */
