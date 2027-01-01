@@ -16,6 +16,9 @@ const SCREENS = [
   { file: "v319b-premium.webp",     name: "Premium",         desc: "Comparatif des offres Gratuit et Premium." }
 ];
 
+/* Message saisonnier : un bloc qui porte data-fin="AAAA-MM-JJ" quitte la page ce jour-là (heure de Paris). */
+document.querySelectorAll("[data-fin]").forEach(e => { if (Date.now() >= Date.parse(e.dataset.fin + "T00:00:00+01:00")) e.remove(); });
+
 const REDUCE = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const css = getComputedStyle(document.documentElement);
 const tok = n => css.getPropertyValue(n).trim();
