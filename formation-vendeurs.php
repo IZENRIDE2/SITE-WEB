@@ -15,6 +15,7 @@ declare(strict_types=1);
 define('IZR_PRO', true);
 require __DIR__ . '/espace-pro-lib.php';
 require_once __DIR__ . '/espace-pro-conseillers.php';
+require_once __DIR__ . '/espace-pro-formations.php';
 
 const IZR_FORMATION_SEUIL = 8;        // bonnes réponses exigées, sur dix
 const IZR_FORMATION_ESSAIS_MAX = 8;   // envois acceptés par adresse IP…
@@ -52,6 +53,18 @@ $annuaire = izr_annuaire();
 $magasins = array_filter($annuaire, fn (array $m): bool => $m['type'] === 'magasin');
 uasort($magasins, fn (array $a, array $b): int => strcmp($a['enseigne'] . $a['nom'], $b['enseigne'] . $b['nom']));
 $h = fn (string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
+
+$listeMagasins = function (string $choisi) use ($magasins, $h): void {
+    $groupe = '';
+    foreach ($magasins as $id => $m) {
+        if ($m['enseigne'] !== $groupe) {
+            echo ($groupe === '' ? '' : "</optgroup>\n") . '<optgroup label="' . $h($m['enseigne']) . "\">\n";
+            $groupe = $m['enseigne'];
+        }
+        echo '<option value="' . $h((string) $id) . '"' . ($id === $choisi ? ' selected' : '') . '>' . $h($m['nom']) . ' (' . $h($m['dept']) . ")</option>\n";
+    }
+    echo "</optgroup>\n";
+};
 
 $champ = function (string $cle, int $max): string {
     $v = $_POST[$cle] ?? '';
@@ -142,12 +155,16 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 $fautes[] = $i;
             }
         }
+        if ($note < IZR_FORMATION_SEUIL) {
+            izr_formation_noter($magasin, $prenom, $nom, $email, $note, false, array_map(fn (int $i): int => $i + 1, $fautes));
+        }
         if ($note >= IZR_FORMATION_SEUIL) {
             [$code, $erreur] = izr_conseiller_creer($magasin, $prenom . ' ' . $nom, $email, 'formation');
             if ($erreur !== '') {
                 $erreurs[] = $erreur;
             } else {
                 $reussi = true;
+                izr_formation_noter($magasin, $prenom, $nom, $email, $note, true, array_map(fn (int $i): int => $i + 1, $fautes), $code);
                 $envoye = izr_conseiller_envoyer_code($code);
                 // Le magasin et la direction sont prévenus : un code créé par une personne étrangère à l'équipe se ferme en un geste.
                 $destinataires = IZR_ALERTE_A;
@@ -228,7 +245,7 @@ $retour = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST';
 .fo-quiz .faux{border-color:#D63030}
 .fo-quiz label.rep{display:flex;gap:12px;align-items:flex-start;min-height:44px;padding:8px 0;color:#C9CED8}
 .fo-quiz input[type=radio],.fo-quiz input[type=checkbox]{flex:none;width:22px;height:22px;margin-top:2px;accent-color:#1F63E0}
-.fo-champs{display:grid;gap:8px;margin:0 0 22px}
+.fo-champs{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:0 0 22px}
 .fo-champs label{font-size:.95rem;color:var(--mute)}
 .fo-champs input,.fo-champs select{min-height:48px;padding:0 12px;border:1px solid #2A2E38;border-radius:12px;background:#000;color:var(--ink);font:inherit;max-width:100%}
 .fo-deux{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -239,6 +256,7 @@ $retour = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST';
 .fo-msg ul{margin:6px 0 0}
 .fo-piege{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .fo .btn{min-height:52px;justify-content:center;cursor:pointer;font:inherit;font-weight:600;width:100%}
+.fo ul.fo-faits{padding:0}.fo-champs input,.fo-champs select{width:100%;box-sizing:border-box;text-overflow:ellipsis}
 @media (max-width:560px){.fo-som ol{columns:1}.fo-deux{grid-template-columns:1fr}}
 </style>
 </head>
@@ -288,6 +306,18 @@ $retour = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST';
   <div class="fo-msg err" role="alert"><b>Votre envoi n'a pas pu être validé.</b><ul><?php foreach ($erreurs as $e) : ?><li><?= $h($e) ?></li><?php endforeach; ?></ul><p><a href="#validation">Reprendre le questionnaire</a></p></div>
 <?php elseif ($note !== null && !$reussi) : ?>
   <div class="fo-msg err" role="alert"><b><?= $note ?> bonnes réponses sur 10 : il en faut <?= IZR_FORMATION_SEUIL ?>.</b> Les questions à revoir sont encadrées en rouge dans le questionnaire. Relisez les modules concernés, puis réessayez : vous pouvez recommencer autant de fois que nécessaire. <a href="#validation">Reprendre le questionnaire</a></div>
+<?php endif; ?>
+
+<?php if ($magasin !== '') : ?>
+  <div class="fo-carte fo-fort"><p><b>Votre magasin : <?= $h($magasins[$magasin]['nom']) ?>.</b> Il est déjà sélectionné pour votre questionnaire. <a href="/formation-vendeurs.php">Changer de magasin</a></p></div>
+<?php else : ?>
+  <form class="fo-carte fo-fort fo-quiz" method="get" action="/formation-vendeurs.php" id="choix-magasin">
+    <div class="fo-champs" style="margin:0"><label for="fo-choix"><b style="color:var(--ink)">Commencez par choisir votre magasin</b></label>
+      <select id="fo-choix" name="magasin" required><option value="">Choisir mon magasin</option>
+<?php $listeMagasins(''); ?>
+      </select>
+      <button class="btn btn-primary" type="submit">Commencer la formation</button></div>
+  </form>
 <?php endif; ?>
 
   <nav class="fo-som" aria-label="Sommaire"><b>Sommaire</b>
@@ -457,12 +487,7 @@ $retour = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST';
         <label for="fo-magasin">Votre magasin</label>
         <select id="fo-magasin" name="magasin" required>
           <option value="">Choisir mon magasin</option>
-<?php $enseigne = ''; foreach ($magasins as $id => $m) : if ($m['enseigne'] !== $enseigne) : echo $enseigne === '' ? '' : "          </optgroup>\n"; $enseigne = $m['enseigne']; ?>
-          <optgroup label="<?= $h($enseigne) ?>">
-<?php endif; ?>
-            <option value="<?= $h($id) ?>"<?= $id === $magasin ? ' selected' : '' ?>><?= $h($m['nom']) ?> (<?= $h($m['dept']) ?>)</option>
-<?php endforeach; ?>
-          </optgroup>
+<?php $listeMagasins($magasin); ?>
         </select>
         <div class="fo-deux">
           <div><label for="fo-prenom">Votre prénom</label><input id="fo-prenom" name="prenom" type="text" required maxlength="40" autocomplete="given-name" value="<?= $h($prenom) ?>"></div>
@@ -485,7 +510,7 @@ $retour = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST';
         <label class="rep"><input type="checkbox" name="engagement" value="1" required<?= ($_POST['engagement'] ?? '') === '1' ? ' checked' : '' ?>> <span>Je m'engage à présenter l'offre honnêtement, à laisser le client payer lui-même, à ne pas prêter mon code et à ne l'utiliser que dans mon magasin.</span></label>
       </fieldset>
       <button class="btn btn-primary" type="submit">Valider ma formation et recevoir mon code vendeur</button>
-      <p class="qr-note" style="margin-top:14px;font-size:.9rem;color:var(--mute)">Votre prénom, votre nom et votre adresse e-mail servent à créer votre code vendeur et sont visibles de votre magasin, de votre enseigne et d'IZEN RIDE. <a href="/confidentialite.html">Confidentialité</a>.</p>
+      <p class="qr-note" style="margin-top:14px;font-size:.9rem;color:var(--mute)">Votre prénom, votre nom et votre adresse e-mail servent à créer votre code vendeur et sont visibles, avec la date et le résultat de votre formation, de votre magasin, de votre enseigne et d'IZEN RIDE. Un essai non réussi est effacé au bout de douze mois. <a href="/confidentialite.html">Confidentialité</a>.</p>
     </form>
   </section>
 <?php endif; ?>

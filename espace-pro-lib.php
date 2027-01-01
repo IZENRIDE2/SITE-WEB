@@ -280,6 +280,7 @@ function izr_fichier_scans(): string
 // L'enregistrement des scans (journal, compteur, sauvegardes, alertes) vit dans espace-pro-donnees.php.
 require_once __DIR__ . '/espace-pro-donnees.php';
 require_once __DIR__ . '/espace-pro-ventes.php';
+require_once __DIR__ . '/espace-pro-formations.php';
 
 /** Les magasins dont ce compte peut voir les chiffres : le sien, ou ceux de son enseigne pour une maison mère. */
 function izr_magasins_du_compte(string $id): array
