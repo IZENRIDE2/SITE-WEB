@@ -201,8 +201,8 @@ $retour = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST';
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png">
 <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
 <link rel="stylesheet" href="/assets/css/fonts.css?v=20261020">
-<link rel="stylesheet" href="/assets/css/site.css?v=20261210b">
-<link rel="stylesheet" href="/assets/css/page.css?v=20261102">
+<link rel="stylesheet" href="/assets/css/site.css?v=20270102b">
+<link rel="stylesheet" href="/assets/css/page.css?v=20270102b">
 <style>
 .fo{max-width:760px;margin:calc(68px + clamp(28px,7vw,64px)) auto clamp(48px,10vw,112px);padding:0 20px}
 .fo h1{font-family:var(--body);font-weight:700;font-size:clamp(2rem,5.5vw,3rem);line-height:1.08;letter-spacing:-.03em;margin:12px 0 14px}

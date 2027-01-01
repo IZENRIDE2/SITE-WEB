@@ -60,7 +60,7 @@ fieldset.fv-champ{margin:0;padding:0;border:0}
 .vd-ecran figcaption a{color:var(--glow)}
 .page-hero:has(.vd-ecran){grid-template-columns:minmax(0,1fr) minmax(0,1.05fr)}
 .vd-invisible{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.vd-compte{display:grid;grid-template-columns:repeat(auto-fit,minmax(17.5rem,1fr));gap:1rem}
+.vd-compte{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17.5rem),1fr));gap:1rem}
 .vd-compte article{display:grid;gap:.75rem;align-content:start;justify-items:start;padding:1.75rem;border-radius:1.375rem;border:1px solid var(--line);background:var(--deck)}
 .vd-compte article:first-child{border-color:var(--signal)}
 .vd-compte h3{font:700 1.5rem/1.15 var(--body);letter-spacing:-.01em;text-transform:none;margin:0}

@@ -1,7 +1,7 @@
 /* Tableaux de bord de l'espace pro (magasin, maison mère, direction, vendeur). Couleurs : jetons du site,
    plus quatre teintes de bleu propres aux graphiques, nommées ici une seule fois. */
 .tb2{--tb-fonce:#1F4FB0;--tb-nuit:#17346F;--tb-hero:#0E1730;--tb-hero-trait:#1F3F8A;--tb-piste:#1A1D24;--tb-gris:#4A5060;--tb-pale:#B4BBC9;--tb-doux:#9AA1B0;--tb-action:#1F63E0;
-  max-width:92.5rem;margin:0 auto;padding:1.75rem clamp(1rem,3vw,2rem) 3.5rem;display:grid;grid-template-columns:12.5rem minmax(0,1fr);gap:1.25rem 1.75rem;align-items:start;font-size:1rem;line-height:1.45;color:var(--ink)}
+  max-width:max(92.5rem,var(--max));margin:0 auto;padding:1.75rem max(clamp(1rem,3vw,2rem),env(safe-area-inset-left,0px),env(safe-area-inset-right,0px)) 3.5rem;display:grid;grid-template-columns:12.5rem minmax(0,1fr);gap:1.25rem 1.75rem;align-items:start;font-size:1rem;line-height:1.45;color:var(--ink)}
 .tb2>*{grid-column:2;min-width:0}
 .tb2>.tb2-ancres{grid-column:1;grid-row:1 / span 12;position:sticky;top:1rem;display:flex;flex-direction:column;gap:.25rem;padding:.75rem;background:var(--asphalt);border:1px solid var(--line);border-radius:1rem}
 .tb2-ancres a{display:flex;align-items:center;min-height:2.75rem;padding:0 .75rem;border-radius:.625rem;font-weight:600;font-size:.9375rem;text-decoration:none;color:var(--tb-doux)}
@@ -53,7 +53,7 @@
 .tb2-rang-32{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
 .tb2-rang-21{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
 .tb2-colonne{display:flex;flex-direction:column;gap:1.25rem;min-width:0}
-.tb2-grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(17.5rem,1fr));gap:1.25rem;align-items:start}
+.tb2-grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17.5rem),1fr));gap:1.25rem;align-items:start}
 .tb2-legende{display:flex;flex-wrap:wrap;gap:.5rem 1rem;font-size:.875rem;color:var(--tb-pale)}
 .tb2-legende span{display:inline-flex;align-items:center;gap:.5rem}
 .tb2-legende i,.tb2-pastille{width:.75rem;height:.75rem;border-radius:.1875rem;display:inline-block;flex:none}
@@ -110,6 +110,7 @@
 .tb2-t{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 .tb2-t th,.tb2-t td{padding:.75rem .625rem;border-bottom:1px solid var(--line);font-size:.9375rem;text-align:right;font-weight:400}
 .tb2-t tbody th{font-weight:600}
+.tb2-t small{overflow-wrap:anywhere}
 .tb2-t .tb2-g{text-align:left}
 .tb2-t thead th{font-family:var(--display);font-size:.8125rem;letter-spacing:.12em;text-transform:uppercase;color:var(--tb-doux);font-weight:600;white-space:nowrap}
 .tb2-t tbody tr:last-child>*{border-bottom:0}
@@ -132,7 +133,7 @@
 .tb2-etapes li>span{flex:none;width:2.25rem;height:2.25rem;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--deck);border:1px solid #3A4050;color:var(--tb-doux)}
 .tb2-etapes li.tb2-fait>span{background:var(--tb-action);border-color:var(--tb-action);color:#fff}
 /* « À faire » : ce qui demande un geste passe avant les chiffres. */
-.tb2-afaire{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:.875rem}
+.tb2-afaire{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.875rem}
 .tb2-afaire-carte{display:flex;flex-direction:column;gap:.375rem;padding:1rem 1.125rem;background:var(--deck);border:1px solid var(--line);border-radius:1rem;color:var(--ink);text-decoration:none}
 .tb2 a.tb2-afaire-carte{color:var(--ink)}
 a.tb2-afaire-carte:hover,a.tb2-afaire-carte:focus-visible{border-color:var(--signal)}
@@ -150,6 +151,28 @@ a.tb2-afaire-carte:hover,a.tb2-afaire-carte:focus-visible{border-color:var(--sig
 .tb2-filtres input:focus,.tb2-filtres select:focus{border-color:var(--signal);outline:2px solid var(--glow);outline-offset:2px}
 .tb2-filtres .tb2-note{margin:0 0 .75rem}
 .tb2-filtre .tb2-suite{display:table-row}
+/* Classement : quand la place manque, la barre s'efface d'abord, puis chaque magasin tient en trois lignes, son nombre de scans à droite. */
+@container (max-width:56rem){
+  .tb2-t th,.tb2-t td{padding-inline:.375rem}
+  .tb2-t thead th{white-space:normal;letter-spacing:.05em}
+}
+@container (max-width:47rem){#classement .en-fiches :is(th,td):nth-child(8){display:none}}
+@container (max-width:40rem){
+  .tb2-filtre .en-fiches .tb2-suite:not([hidden]){display:grid}
+  #classement .en-fiches > tbody > tr{grid-template-columns:1.5rem minmax(0,1fr) auto;gap:.25rem .75rem;align-items:baseline}
+  #classement .en-fiches td::before{content:none}
+  #classement .en-fiches > tbody > tr > :nth-child(1){grid-area:1/1}
+  #classement .en-fiches > tbody > tr > :nth-child(2){grid-area:1/2}
+  #classement .en-fiches > tbody > tr > :nth-child(3){grid-area:2/2}
+  #classement .en-fiches > tbody > tr > :nth-child(4){grid-area:3/2}
+  #classement .en-fiches > tbody > tr > :nth-child(5){grid-area:1/3;text-align:right !important}
+  #classement .en-fiches > tbody > tr > :nth-child(7){grid-area:2/3;text-align:right !important}
+  #classement .en-fiches > tbody > tr > :nth-child(6){grid-area:3/3;text-align:right !important}
+  #classement .en-fiches td:nth-child(5)::before,#classement .en-fiches td:nth-child(6)::before,#classement .en-fiches td[data-titre="Dép."]::before{display:inline;margin:0;font-size:.8125rem;color:var(--tb-pale)}
+  #classement .en-fiches td:nth-child(5)::before{content:"Scans "}
+  #classement .en-fiches td:nth-child(6)::before{content:"Avant "}
+  #classement .en-fiches td[data-titre="Dép."]::before{content:"Département "}
+}
 .tb2-t tr[hidden]{display:none}
 .tb2-etiquette{display:inline-block;padding:.1875rem .625rem;border-radius:.5rem;font-size:.8125rem;font-weight:600;white-space:nowrap}
 .tb2-e-valide{background:#0F2A22;color:#5DCAA5}
@@ -161,6 +184,11 @@ a.tb2-afaire-carte:hover,a.tb2-afaire-carte:focus-visible{border-color:var(--sig
 .tb2-ventes b{font-family:var(--display);font-weight:700;font-size:1.875rem;line-height:1.1;font-variant-numeric:tabular-nums}
 .tb2-ventes small{font-size:.8125rem;color:var(--tb-pale)}
 .tb2-ventes-fort{border-color:#23408A!important;background:#07122A!important}
+/* Quatre chiffres clés : sous la largeur où ils tiennent sur une ligne, le premier prend la sienne, sans case vide. */
+@media (min-width:561px) and (max-width:1359px){
+  .tb2-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .tb2-hero{grid-column:1/-1}
+}
 @media (max-width:1100px){
   .tb2{grid-template-columns:minmax(0,1fr)}
   .tb2>*,.tb2>.tb2-ancres{grid-column:1;grid-row:auto}
@@ -175,17 +203,21 @@ a.tb2-afaire-carte:hover,a.tb2-afaire-carte:focus-visible{border-color:var(--sig
   .tb2-barres.tb2-serre,.tb2-axe.tb2-serre{gap:2px}
   .tb2-axe.tb2-serre span:nth-child(14n+8){visibility:hidden}
   .tb2-outils,.tb2-periodes{width:100%}
+  .tb2-t th,.tb2-t td{padding-inline:.3125rem}
+  .tb2-t tr>:first-child{padding-left:0}
+  .tb2-t tr>:last-child{padding-right:0}
+  .tb2-t thead th{white-space:normal;letter-spacing:.05em}
   .tb2-periodes a{flex:1 1 auto;justify-content:center}
 }
 
 /* Vendeurs en magasin : codes vendeurs (2026-12-30) */
-.tb2-ajout{display:grid;gap:.5rem;max-width:28.75rem;margin-top:1.25rem;padding-top:1.25rem;border-top:1px solid #1E2129}
+.tb2-ajout{display:grid;grid-template-columns:minmax(0,1fr);gap:.5rem;max-width:28.75rem;margin-top:1.25rem;padding-top:1.25rem;border-top:1px solid #1E2129}
 .tb2-ajout h3{margin:0 0 .25rem;font-size:1rem;font-weight:600}
 .tb2-ajout label{font-size:.875rem;color:var(--tb-doux)}
-.tb2-ajout input,.tb2-ajout select{min-height:2.75rem;padding:0 .75rem;border:1px solid #2A2E38;border-radius:.625rem;background:#000;color:var(--ink);font:inherit}
+.tb2-ajout input,.tb2-ajout select{width:100%;min-width:0;min-height:2.75rem;padding:0 .75rem;border:1px solid #2A2E38;border-radius:.625rem;background:#000;color:var(--ink);font:inherit}
 .tb2-ajout input:focus-visible,.tb2-ajout select:focus-visible{outline:2px solid var(--glow);outline-offset:.1875rem}
 .tb2-ajout .tb2-btn{margin-top:.5rem;border-color:#E6E9EF}
 .tb2-ligne-form{display:flex;flex-wrap:wrap;gap:.5rem;margin:0}
 .tb2-ligne-form .tb2-btn{min-height:2.75rem;padding:0 .75rem;font-size:.875rem}
 .tb2-alerte{color:#FF8A8A}
-.tb2 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9375rem;letter-spacing:.08em;color:var(--ink)}
+.tb2 code{white-space:nowrap;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9375rem;letter-spacing:.08em;color:var(--ink)}

@@ -38,8 +38,8 @@ if ($izrEstVendeur) {
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 <link rel="preload" href="assets/fonts/barlow-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/fonts.css?v=20261020">
-<link rel="stylesheet" href="assets/css/site.css?v=20261210b">
-<link rel="stylesheet" href="assets/css/page.css?v=20261102">
+<link rel="stylesheet" href="assets/css/site.css?v=20270102b">
+<link rel="stylesheet" href="assets/css/page.css?v=20270102b">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "IzenRide", "item": "https://izenride.fr/"}, {"@type": "ListItem", "position": 2, "name": "Espace pro", "item": "https://izenride.fr/espace-pro.html"}]}</script>
 <style>
 .pro-acces{max-width:28.75rem;margin:clamp(2.5rem,8vw,6rem) auto;padding:0 1.25rem}
@@ -71,13 +71,14 @@ if ($izrEstVendeur) {
 #relier{scroll-margin-top:5.25rem}
 .pro-barre button{min-height:2.75rem;padding:0 1rem;border:1px solid var(--line);border-radius:.625rem;background:transparent;color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
 </style>
-<link rel="stylesheet" href="assets/css/espace-pro.css?v=20261127h">
+<link rel="stylesheet" href="assets/css/espace-pro.css?v=20270102b">
+<script defer src="assets/js/fiches.js?v=20270102b"></script>
 <?php if ($izrVue === 'apercu') : ?>
-<link rel="stylesheet" href="assets/css/tableaux-de-bord.css?v=20261220a">
-<script defer src="assets/js/tableaux-de-bord.js?v=20261220a"></script>
+<link rel="stylesheet" href="assets/css/tableaux-de-bord.css?v=20270102b">
+<script defer src="assets/js/tableaux-de-bord.js?v=20270102b"></script>
 <?php endif; ?>
 <?php if ($izrVue === 'stats' || $izrVue === 'accueil') : ?>
-<link rel="stylesheet" href="assets/css/tableau-de-bord-2.css?v=20261230a">
+<link rel="stylesheet" href="assets/css/tableau-de-bord-2.css?v=20270102b">
 <script defer src="assets/js/tableau-de-bord-2.js?v=20261227a"></script>
 <?php endif; ?>
 </head>
@@ -87,7 +88,7 @@ if ($izrEstVendeur) {
 <header class="top solid">
   <div class="wrap">
     <a class="brand" href="/" aria-label="IzenRide, accueil"><img src="assets/img/logo.png" alt="" width="36" height="36"><span>Izen<b>Ride</b></span></a>
-    <nav class="nav" aria-label="Navigation principale">
+    <nav class="nav" id="menu" popover aria-label="Navigation principale">
       <a href="gps-moto-gratuit.html">GPS moto</a>
       <a href="communaute-moto.html">Communauté</a>
       <a href="sorties-moto.html">Sorties</a>
@@ -97,6 +98,7 @@ if ($izrEstVendeur) {
       <a href="espace-vendeurs.html"<?= $izrEstVendeur ? ' aria-current="page"' : '' ?>>Espace vendeurs</a>
     </nav>
     <a class="btn btn-primary" href="/#telecharger">Télécharger</a>
+    <button class="menu-b" type="button" popovertarget="menu" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path class="ferme" d="M4 7h16M4 12h16M4 17h16"/><path class="ouvert" d="m6 6 12 12M18 6 6 18"/></svg></button>
   </div>
 </header>
 

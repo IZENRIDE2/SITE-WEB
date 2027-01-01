@@ -22,10 +22,10 @@ const IZR_QR_CAMPAGNES = ['2027' => ['2026-12-29', '2028-01-02']];
  * Le magasin est transmis à Stripe par client_reference_id : chaque vente porte l'identifiant du QR code scanné.
  */
 const IZR_QR_FORFAITS = [
-    'mensuel' => ['nom' => 'Mensuel', 'officiel' => '9,99 €', 'remise' => '-30 %', 'prix' => '6,99 €', 'periode' => 'par mois', 'lien' => 'https://buy.stripe.com/3cIbIUcET3Ty5h4aT75J600',
-        'detail' => '7 jours d\'essai gratuits, puis 6,99 € TTC par mois au lieu de 9,99 €. Reconduit chaque mois, résiliable à tout moment.'],
-    'annuel' => ['nom' => 'Annuel', 'officiel' => '79,99 €', 'remise' => '-25 %', 'prix' => '59,99 €', 'periode' => 'par an', 'lien' => 'https://buy.stripe.com/aFa14g34jbm09xk4uJ5J601',
-        'detail' => '59,99 € TTC par an au lieu de 79,99 €. Reconduit chaque année, résiliable à tout moment.'],
+    'mensuel' => ['nom' => 'Mensuel', 'officiel' => '9,99 €', 'remise' => '-30&nbsp;%', 'prix' => '6,99 €', 'periode' => 'par mois', 'lien' => 'https://buy.stripe.com/3cIbIUcET3Ty5h4aT75J600',
+        'detail' => '7 jours d\'essai gratuits, puis 6,99&nbsp;€ TTC par mois au lieu de 9,99&nbsp;€. Reconduit chaque mois, résiliable à tout moment.'],
+    'annuel' => ['nom' => 'Annuel', 'officiel' => '79,99 €', 'remise' => '-25&nbsp;%', 'prix' => '59,99 €', 'periode' => 'par an', 'lien' => 'https://buy.stripe.com/aFa14g34jbm09xk4uJ5J601',
+        'detail' => '59,99&nbsp;€ TTC par an au lieu de 79,99&nbsp;€. Reconduit chaque année, résiliable à tout moment.'],
 ];
 
 // L'espace client Stripe : le client y saisit son adresse e-mail et reçoit un lien pour résilier en ligne,
@@ -101,15 +101,16 @@ if ($etat !== 'valide') {
 <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
 <link rel="preload" href="/assets/fonts/barlow-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/fonts.css?v=20261020">
-<link rel="stylesheet" href="/assets/css/site.css?v=20261210b">
-<link rel="stylesheet" href="/assets/css/page.css?v=20261102">
+<link rel="stylesheet" href="/assets/css/site.css?v=20270102b">
+<link rel="stylesheet" href="/assets/css/page.css?v=20270102b">
 <style>
 .qr-accueil{max-width:35rem;margin:calc(4.25rem + clamp(2.5rem,10vw,6rem)) auto clamp(3rem,10vw,7rem);padding:0 1.25rem;text-align:center}
 .qr-accueil h1{font-family:var(--body);font-weight:700;font-size:clamp(2.2rem,6vw,3.2rem);line-height:1.05;letter-spacing:-.03em;margin:.875rem 0 1rem}
 .qr-accueil .lede{color:var(--mute);margin:0 0 2rem}
 .qr-accueil .btn{min-height:3.25rem;justify-content:center}
 .qr-accueil .qr-note{margin:1.5rem 0 0;font-size:.95rem;color:var(--mute)}
-.qr-forfaits{display:grid;grid-template-columns:repeat(auto-fit,minmax(13.75rem,1fr));gap:.875rem;text-align:left}
+.qr-note a{padding-block:.8125rem}
+.qr-forfaits{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13.75rem),1fr));gap:.875rem;text-align:left}
 .qr-forfait{display:flex;flex-direction:column;gap:.5rem;padding:1.25rem;border:1px solid var(--line);border-radius:1rem;background:var(--deck)}
 .qr-forfait h2{margin:0;font-size:1.1rem;font-weight:600}
 .qr-officiel{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;color:var(--mute)}
@@ -119,11 +120,11 @@ if ($etat !== 'valide') {
 .qr-prix{margin:0;color:var(--mute)}
 .qr-prix b{font-size:2rem;font-weight:700;color:var(--ink)}
 .qr-detail{margin:0 0 .5rem;font-size:.95rem;color:var(--mute);flex:1}
-.qr-choix{display:grid;gap:.875rem;text-align:left}
-.qr-vendeur{display:grid;gap:.375rem;padding:1.25rem;border:1px solid var(--line);border-radius:1rem;background:var(--deck)}
+.qr-choix{display:grid;grid-template-columns:minmax(0,1fr);gap:.875rem;text-align:left}
+.qr-vendeur{display:grid;grid-template-columns:minmax(0,1fr);gap:.375rem;padding:1.25rem;border:1px solid var(--line);border-radius:1rem;background:var(--deck)}
 .qr-vendeur>label{font-weight:600;font-size:1.05rem}
 .qr-aide{margin:0;font-size:.9rem;color:var(--mute)}
-.qr-vendeur input[type=text]{min-height:3.25rem;padding:0 .875rem;border:1px solid var(--line);border-radius:.75rem;background:#000;color:var(--ink);font:inherit;font-size:1.25rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase}
+.qr-vendeur input[type=text]{width:100%;min-width:0;min-height:3.25rem;padding:0 .875rem;border:1px solid var(--line);border-radius:.75rem;background:#000;color:var(--ink);font:inherit;font-size:1.25rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase}
 .qr-vendeur input[type=text]:focus-visible{outline:2px solid var(--glow,#6FA6FF);outline-offset:.1875rem}
 .qr-vendeur input[aria-invalid=true]{border-color:#F04A4A}
 .qr-sans{display:flex;align-items:center;gap:.625rem;min-height:2.75rem;font-size:.95rem;color:var(--mute)}
@@ -138,7 +139,7 @@ if ($etat !== 'valide') {
 <header class="top solid">
   <div class="wrap">
     <a class="brand" href="/" aria-label="IzenRide, accueil"><img src="/assets/img/logo.png" alt="" width="36" height="36"><span>Izen<b>Ride</b></span></a>
-    <nav class="nav" aria-label="Navigation principale">
+    <nav class="nav" id="menu" popover aria-label="Navigation principale">
       <a href="/gps-moto-gratuit.html">GPS moto</a>
       <a href="/communaute-moto.html">Communauté</a>
       <a href="/sorties-moto.html">Sorties</a>
@@ -147,6 +148,7 @@ if ($etat !== 'valide') {
       <a href="/espace-pro.html">Espace pro</a>
     </nav>
     <a class="btn btn-primary" href="/#telecharger">Télécharger</a>
+    <button class="menu-b" type="button" popovertarget="menu" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path class="ferme" d="M4 7h16M4 12h16M4 17h16"/><path class="ouvert" d="m6 6 12 12M18 6 6 18"/></svg></button>
   </div>
 </header>
 
@@ -163,7 +165,7 @@ if ($etat !== 'valide') {
 <?php endif; ?>
       <div class="qr-vendeur">
         <label for="code-vendeur">Code vendeur</label>
-        <p class="qr-aide" id="aide-vendeur">Votre vendeur vous donne son code : six caractères, par exemple « K7M 2QF ».</p>
+        <p class="qr-aide" id="aide-vendeur">Votre vendeur vous donne son code : six caractères, par exemple «&nbsp;K7M&nbsp;2QF&nbsp;».</p>
         <input id="code-vendeur" name="code_vendeur" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" value="<?= htmlspecialchars($codeVendeurSaisi, ENT_QUOTES, 'UTF-8') ?>" aria-describedby="aide-vendeur<?= $erreurVendeur !== '' ? ' erreur-vendeur' : '' ?>"<?= $erreurVendeur !== '' ? ' aria-invalid="true"' : '' ?>>
         <label class="qr-sans"><input type="checkbox" name="sans_code" value="1"<?= ($_POST['sans_code'] ?? '') === '1' ? ' checked' : '' ?>> Je n'ai pas de code vendeur</label>
       </div>

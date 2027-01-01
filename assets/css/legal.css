@@ -1,21 +1,24 @@
 /* Pages légales IzenRide : noir et bleu, lecture confortable */
 :root{--night:#000;--asphalt:#0A0A0C;--deck:#111216;--line:#1E2129;--ink:#F3F5F9;--mute:#8D94A3;--signal:#2F7BFF;--glow:#6FA6FF;
-  --body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:dark}
+  --body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:dark;
+  /* mêmes bords et même échelle que site.css : 1rem suit l'écran, le contenu suit la largeur */
+  --gutter:max(clamp(1rem,4vw,2.75rem),env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
+  --max:clamp(77.5rem,90vw,132rem);--contenu:calc(var(--max) - 2 * var(--gutter))}
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
+html{scroll-behavior:smooth;font-size:clamp(100%,min(.536vw + 51.75%,1.95vh),250%)}
 body{margin:0;background:var(--night);color:var(--ink);font:400 1.0625rem/1.7 var(--body);-webkit-font-smoothing:antialiased}
 a{color:var(--glow)}
 :focus-visible{outline:2px solid var(--glow);outline-offset:.1875rem;border-radius:.25rem}
 .top{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:rgba(0,0,0,.96);border-bottom:1px solid var(--line)}
-.top .wrap{max-width:77.5rem;margin:0 auto;padding-inline:clamp(1rem,4vw,2.75rem);height:4rem;display:flex;align-items:center;gap:1.25rem}
+.top .wrap{max-width:var(--max);margin:0 auto;padding-inline:var(--gutter);height:4rem;display:flex;align-items:center;gap:1.25rem}
 .brand{display:flex;align-items:center;gap:.625rem;text-decoration:none;color:var(--ink);font:700 1.25rem/1 var(--body);letter-spacing:-.01em}
 .brand img{width:2rem;height:2rem;border-radius:50%}
 .brand b{color:var(--glow)}
 .top nav{margin-left:auto;display:flex;gap:1.25rem;font-size:.95rem}
 .top nav a{color:var(--mute);text-decoration:none}
 .top nav a:hover,.top nav a[aria-current="page"]{color:var(--ink)}
-.doc-page{padding-inline:clamp(1rem,4vw,2.75rem);padding-block:3.5rem 6rem}
-.doc{max-width:47.5rem;margin:0 auto}
+.doc-page{padding-inline:var(--gutter);padding-block:3.5rem 6rem}
+.doc{max-width:42rem;margin:0 auto;overflow-wrap:break-word}
 .doc__head{display:grid;gap:.875rem;padding-bottom:1.75rem;border-bottom:1px solid var(--line)}
 .doc__pill{justify-self:start;padding:.25rem .625rem;border-radius:.5rem;border:1px solid color-mix(in srgb,var(--glow) 50%,transparent);color:var(--glow);font-size:.82rem;font-weight:600}
 .doc__title{margin:0;font:700 clamp(2rem,4.4vw,2.9rem)/1.08 var(--body);letter-spacing:-.025em;text-wrap:balance}
@@ -56,9 +59,39 @@ a{color:var(--glow)}
 .btn{display:inline-flex;align-items:center;min-height:2.875rem;padding:0 1.25rem;border-radius:.75rem;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600}
 .btn:hover{border-color:var(--glow)}
 .btn--primary{background:var(--signal);border-color:var(--signal)}
-.site-foot{border-top:1px solid var(--line);padding:2rem clamp(1rem,4vw,2.75rem);color:var(--mute);font-size:.9rem}
-.site-foot .wrap{max-width:77.5rem;margin:0 auto;display:flex;flex-wrap:wrap;gap:.625rem 1.375rem;justify-content:space-between}
+.site-foot{border-top:1px solid var(--line);padding:2rem var(--gutter);color:var(--mute);font-size:.9rem}
+.site-foot .wrap{max-width:var(--contenu);margin:0 auto;display:flex;flex-wrap:wrap;gap:.625rem 1.375rem;justify-content:space-between}
 .site-foot a{color:var(--mute);text-decoration:none}
 .site-foot a:hover{color:var(--ink)}
 .site-foot nav{display:flex;flex-wrap:wrap;gap:.5rem 1.25rem}
 @media (max-width:640px){.top nav a:not([aria-current="page"]){display:none}}
+
+/* Ordinateur : le sommaire reste à gauche pendant la lecture, le texte garde une largeur confortable. */
+@media (min-width:1100px){
+  .doc{max-width:var(--contenu);display:grid;grid-template-columns:minmax(15rem,22rem) minmax(0,42rem);column-gap:clamp(3rem,7vw,9rem);align-items:start}
+  .doc > *{grid-column:2}
+  .doc > .doc__head{grid-column:1 / -1}
+  .doc > .toc{grid-column:1;grid-row:2 / span 40;position:sticky;top:6rem;max-height:calc(100vh - 8rem);overflow:auto;margin:2.25rem 0 0}
+  .toc ol{columns:1}
+  .toc li{padding:.3125rem 0}
+  .doc > .doc__head + p{margin-top:2.25rem}
+}
+/* Petit téléphone : chaque ligne d'un tableau passe sur deux étages, l'intitulé au-dessus de la valeur. */
+@media (max-width:420px){
+  .info-card,.info-card tbody,.info-card tr,.info-card th,.info-card td{display:block;width:auto}
+  .info-card tr + tr{border-top:1px solid var(--line)}
+  .info-card th{padding-bottom:.25rem;border-bottom:0}
+  .info-card td{padding-top:.25rem;border-bottom:0;background:var(--asphalt)}
+}
+.info-card td,.doc code,.doc a{overflow-wrap:anywhere}
+/* Peu de hauteur : téléphone couché, petite fenêtre */
+@media (max-height:520px){.top .wrap{height:3.25rem}.doc-page{padding-block:2rem 3.5rem}}
+/* Au doigt : ce qui se touche fait au moins 44 px de haut */
+@media (pointer:coarse){
+  .toc li{padding:0}
+  .toc a{display:flex;align-items:center;min-height:2.75rem}
+  .top .brand,.top nav a,.site-foot nav a{display:inline-flex;align-items:center;min-height:2.75rem}
+  .site-foot nav{gap:0 1.25rem}
+  .site-foot nav a{margin-inline:-.5rem;padding-inline:.5rem}
+  .info-card a{display:inline-block;margin-block:-.625rem;padding-block:.625rem}
+}

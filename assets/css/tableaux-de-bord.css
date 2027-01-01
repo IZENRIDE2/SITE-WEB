@@ -1,11 +1,12 @@
 /* Tableaux de bord de démonstration (espace pro et espace vendeurs) — couleurs par les variables de site.css */
-.tb{max-width:85rem;margin:0 auto;padding:1.5rem 1.25rem 3.5rem;display:flex;flex-direction:column;gap:1.5rem;font-size:1rem;line-height:1.45;color:var(--ink)}
+.tb{max-width:max(85rem,var(--max));margin:0 auto;padding:1.5rem max(1.25rem,var(--gutter)) 3.5rem;display:flex;flex-direction:column;gap:1.5rem;font-size:1rem;line-height:1.45;color:var(--ink)}
 .tb h1,.tb h2{font-family:var(--body);text-transform:none}
 .tb h2{letter-spacing:normal}
 .tb h2::before{content:none}
 .tb a:not(.btn){color:var(--glow)}
 .tb a:not(.btn):hover{color:var(--trail)}
 .tb button,.tb input,.tb select,.tb textarea{font:inherit}
+.tb select{width:100%;min-width:0}
 .tb button{cursor:pointer}
 .tb :focus-visible{outline:2px solid var(--glow);outline-offset:2px}
 .tb input[type=range]{accent-color:var(--signal)}
@@ -26,14 +27,14 @@
 .tb-lecture span{color:var(--mute)}
 .tb-graph svg{width:100%;height:auto;display:block}
 .tb-repere{stroke:var(--line);stroke-width:1}
-.tb-axe{fill:var(--mute);font:.6875rem var(--body)}
+.tb-axe{fill:var(--mute);font:12px var(--body)} /* en unités du dessin, tracé à la largeur réelle par tableaux-de-bord.js */
 .tb-barre{fill:var(--signal)}
 .tb-barre-choisie{fill:var(--trail)}
 .tb-zone{fill:transparent;cursor:pointer}
 .tb-zone:focus-visible{outline:2px solid var(--glow);outline-offset:-2px}
 /* Sous-navigation des aperçus dans l'espace pro */
-.tb-ecrans{display:flex;flex-wrap:wrap;gap:.375rem;max-width:85rem;margin:1.25rem auto 0;padding:0 1.25rem}
+.tb-ecrans{display:flex;flex-wrap:wrap;gap:.375rem;max-width:max(85rem,var(--max));margin:1.25rem auto 0;padding:0 max(1.25rem,var(--gutter))}
 .tb-ecrans a{display:inline-flex;align-items:center;min-height:2.75rem;padding:0 .875rem;border:1px solid var(--line);border-radius:.625rem;color:var(--mute);font-weight:600;text-decoration:none}
 .tb-ecrans a[aria-current="page"]{color:#fff;background:var(--action);border-color:var(--action)}
-@media (max-width:640px){.tb{padding:1rem .875rem 2.5rem}.tb h1{font-size:1.875rem !important}.tb-graph{overflow-x:auto}.tb-graph svg{min-width:35rem}}
+@media (max-width:640px){.tb{padding:1rem .875rem 2.5rem}.tb h1{font-size:1.875rem !important}}
 

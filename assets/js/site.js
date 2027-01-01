@@ -25,6 +25,8 @@ document.querySelectorAll("[data-fin]").forEach(e => { if (Date.now() >= Date.pa
 const REDUCE = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const css = getComputedStyle(document.documentElement);
 const tok = n => css.getPropertyValue(n).trim();
+/* Échelle de l'écran : 1 jusqu'à 1440 px de large, davantage au-delà (voir « html{font-size} » dans site.css). */
+const echelle = () => parseFloat(css.fontSize) / 16 || 1;
 
 /* ===== Hero : simulation GPS IzenRide =====
    Un rider roule avec le guidage actif. Le réseau routier est généré au fil du trajet :
@@ -41,7 +43,7 @@ const ride = { speed: 0, vel: 0, lastY: scrollY, heading: 0, lean: 0, dist: 0, v
     eta: $id("gEtaTime"), etaMin: $id("gEtaMin"), etaKm: $id("gEtaKm"), dest: $id("gDest"), limit: $id("gLimit"),
     cur: $id("gCur"), voice: $id("gVoice"), toast: $id("gToast"), cross: $id("navToast"), riders: $id("gRiders")
   };
-  let W = 0, H = 0, DPR = 1, Z = 1.6, AXF = .5, AYF = .62, visible = true;
+  let W = 0, H = 0, DPR = 1, Z = 1.6, K = 1, AXF = .5, AYF = .62, visible = true;
   let muted = false, showRiders = true;
 
   // --- hasard reproductible
@@ -211,22 +213,23 @@ const ride = { speed: 0, vel: 0, lastY: scrollY, heading: 0, lean: 0, dist: 0, v
     return { x: p.x / p.w + ox + cv.offsetLeft, y: p.y / p.w + oy + cv.offsetTop };
   }
   function size(){
-    DPR = hero.offsetWidth < 900 ? .62 : .78; // calque incliné : une résolution réduite reste nette
-    W = cv.offsetWidth; H = cv.offsetHeight;
-    cv.width = W * DPR; cv.height = H * DPR;
-    const narrow = hero.offsetWidth < 900;
-    Z = narrow ? 1.35 : 1.7;
-    // centre horizontal : milieu du panneau GPS ; hauteur : juste au-dessus du bas du panneau
     const box = UI.box.getBoundingClientRect(), hr = hero.getBoundingClientRect();
-    const cx = box.left - hr.left + box.width / 2, targetY = box.bottom - hr.top - (narrow ? 70 : 64);
+    const narrow = box.width > hr.width * .7; // panneau GPS sous le texte (téléphone, tablette debout), et non à côté
+    W = cv.offsetWidth; H = cv.offsetHeight; K = echelle();
+    // calque incliné : une résolution réduite reste nette ; plafonnée pour rester fluide sur un très grand écran
+    DPR = Math.min(hero.offsetWidth < 900 ? .62 : .78, Math.sqrt(3e6 / (W * H)));
+    cv.width = W * DPR; cv.height = H * DPR;
+    Z = narrow ? 1.35 * K : 1.7 * Math.max(K, W / 2600); // routes à l'échelle, et assez de carte pour couvrir un écran très large
+    // centre horizontal : milieu du panneau GPS ; hauteur : juste au-dessus du bas du panneau
+    const cx = box.left - hr.left + box.width / 2, targetY = box.bottom - hr.top - (narrow ? 70 : 64) * K;
     AXF = (cx - cv.offsetLeft) / W;
     let lo = .3, hi = .99;
     for (let i = 0; i < 24; i++){ const mid = (lo + hi) / 2; project(W * AXF, H * mid).y < targetY ? lo = mid : hi = mid; }
     AYF = (lo + hi) / 2;
     const scr = project(W * AXF, H * AYF);
     UI.cur.style.left = UI.cross.style.left = scr.x + "px";
-    UI.cur.style.top = (scr.y + 30) + "px";
-    UI.cross.style.top = (scr.y - 112) + "px";
+    UI.cur.style.top = (scr.y + 30 * K) + "px";
+    UI.cross.style.top = (scr.y - 112 * K) + "px";
   }
 
   const sprite = (r, c0, c1) => { const c = document.createElement("canvas"); c.width = c.height = r * 2; const x = c.getContext("2d"); const g = x.createRadialGradient(r, r, 0, r, r, r); g.addColorStop(0, c0); g.addColorStop(1, c1); x.fillStyle = g; x.fillRect(0, 0, r * 2, r * 2); return c; };
@@ -247,7 +250,7 @@ const ride = { speed: 0, vel: 0, lastY: scrollY, heading: 0, lean: 0, dist: 0, v
 
   function say(text){
     if (muted || !UI.voice) return;
-    UI.voice.textContent = "« " + text.charAt(0).toUpperCase() + text.slice(1) + " »";
+    UI.voice.textContent = "«\u00A0" + text.charAt(0).toUpperCase() + text.slice(1) + "\u00A0»";
     UI.voice.classList.add("on");
     clearTimeout(say.t); say.t = setTimeout(() => UI.voice.classList.remove("on"), 2600);
   }
@@ -378,13 +381,13 @@ const ride = { speed: 0, vel: 0, lastY: scrollY, heading: 0, lean: 0, dist: 0, v
     ctx.restore();
 
     // le rider : flèche de position, cap en haut
-    ctx.save(); ctx.translate(ax, ay);
+    ctx.save(); ctx.translate(ax, ay); ctx.scale(K, K);
     ctx.drawImage(GLOW_ME, -48, -48);
     ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = "#2F7BFF"; ctx.beginPath(); ctx.moveTo(0, -12); ctx.lineTo(10, 10); ctx.lineTo(0, 4); ctx.lineTo(-10, 10); ctx.closePath(); ctx.fill();
     ctx.restore();
 
-    function upright(x, y, fn){ ctx.save(); ctx.translate(x, y); ctx.rotate(camA - NORTH); ctx.scale(1 / Z, 1 / Z); fn(); ctx.restore(); }
+    function upright(x, y, fn){ ctx.save(); ctx.translate(x, y); ctx.rotate(camA - NORTH); ctx.scale(K / Z, K / Z); fn(); ctx.restore(); }
     function rr(x, y, w, h, r){ ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
     function pill(text, bg, fg, border){ ctx.font = "700 12px Barlow, system-ui, sans-serif"; const w = ctx.measureText(text).width + 18; ctx.fillStyle = bg; rr(-w/2, -11, w, 22, 11); ctx.fill(); if (border){ ctx.strokeStyle = border; ctx.lineWidth = 1.5; ctx.stroke(); } ctx.fillStyle = fg; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(text, 0, 1); }
   }
@@ -444,11 +447,13 @@ const ride = { speed: 0, vel: 0, lastY: scrollY, heading: 0, lean: 0, dist: 0, v
     }
     requestAnimationFrame(loop);
   }
+  // changer la taille du calque l'efface : on redessine aussitôt (animations réduites : la carte restait vide)
+  const resize = () => { size(); draw(); };
   size();
-  addEventListener("resize", () => { size(); draw(); });
-  addEventListener("load", size);
-  if (document.fonts) document.fonts.ready.then(size);
-  setTimeout(size, 600);
+  addEventListener("resize", resize);
+  addEventListener("load", resize);
+  if (document.fonts) document.fonts.ready.then(resize);
+  setTimeout(resize, 600);
   new IntersectionObserver(e => visible = e[0].isIntersecting).observe(hero);
   if (REDUCE){ camS = 260; step(.016); speed = 0; ride.speed = 0; draw(); updateUI(); queueMicrotask(updateCluster); return; } // updateCluster après la déclaration de « el » plus bas
   requestAnimationFrame(t => { last = t; loop(t); });
@@ -473,6 +478,8 @@ function updateCluster(){
 /* ===== En-tête, progression, bandeau GPS ===== */
 (function nav(){
   const top = $("top"), bar = $("progress");
+  const menu = $("menu"); // un lien vers une section de la page referme le menu du téléphone
+  menu.addEventListener("click", e => { if (e.target.closest("a") && menu.hidePopover && menu.matches(":popover-open")) menu.hidePopover(); });
   const steps = [...document.querySelectorAll("main > section[data-step]")];
   const links = [...document.querySelectorAll(".nav a")];
   const turns = ["M12 20V5M6 11l6-6 6 6", "M8 20V12a4 4 0 0 1 4-4h7M15 4l4 4-4 4", "M16 20V12a4 4 0 0 0-4-4H5M9 4 5 8l4 4"];
@@ -651,7 +658,7 @@ function updateCluster(){
       if (d < -SCREENS.length / 2) d += SCREENS.length;
       const a = Math.abs(d);
       const x = d * (narrow ? 58 : 72), rot = Math.max(-50, Math.min(50, -d * 32));
-      it.style.transform = "translateX(" + x + "%) translateZ(" + (-a * 160) + "px) rotateY(" + rot + "deg)";
+      it.style.transform = "translateX(" + x + "%) translateZ(" + (-a * 10) + "rem) rotateY(" + rot + "deg)";
       it.style.opacity = a > 3 ? 0 : 1 - a * .18;
       it.style.zIndex = 10 - a;
       it.style.pointerEvents = a > 3 ? "none" : "auto";
@@ -696,7 +703,7 @@ function updateCluster(){
   };
   function mark(){ document.querySelectorAll(".phone img").forEach(i => { i.classList.add("zoomable"); const ph = i.closest(".phone"); if (!ph.hasAttribute("tabindex")){ ph.tabIndex = 0; ph.setAttribute("role","button"); ph.setAttribute("aria-label","Agrandir : " + label(i)); } }); }
   function place(img, x){
-    const r = img.getBoundingClientRect(), vw = innerWidth, h = Math.round(Math.min(innerHeight * .7, 640, Math.max(r.height * 1.4, 460))), w = h * 540 / 1104, gap = 28;
+    const r = img.getBoundingClientRect(), vw = innerWidth, k = echelle(), h = Math.round(Math.min(innerHeight * .7, 640 * k, Math.max(r.height * 1.4, 460 * k))), w = h * 540 / 1104, gap = 28;
     peek.style.height = h + "px";
     let left = (r.left + r.width / 2 < vw / 2) ? r.right + gap : r.left - gap - w;
     if (left < 16 || left + w > vw - 16) left = Math.max(16, Math.min(vw - w - 16, (x ?? vw / 2) > vw / 2 ? 24 : vw - w - 24));

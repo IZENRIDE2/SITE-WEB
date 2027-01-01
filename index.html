@@ -29,8 +29,8 @@
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 <link rel="preload" href="assets/fonts/barlow-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/fonts.css?v=20261020">
-<link rel="stylesheet" href="assets/css/site.css?v=20261210b">
-<link rel="stylesheet" href="assets/css/voeux.css?v=20270101">
+<link rel="stylesheet" href="assets/css/site.css?v=20270102b">
+<link rel="stylesheet" href="assets/css/voeux.css?v=20270102b">
 <script type="application/ld+json">
 {
  "@context": "https://schema.org",
@@ -217,7 +217,7 @@
 <header class="top" id="top">
   <div class="wrap">
     <a class="brand" href="#accueil" aria-label="IzenRide, accueil"><img src="assets/img/logo.png" alt="" width="36" height="36"><span>Izen<b>Ride</b></span></a>
-    <nav class="nav" aria-label="Navigation principale">
+    <nav class="nav" id="menu" popover aria-label="Navigation principale">
       <a href="#navigation">Navigation</a>
       <a href="#communaute">Communauté</a>
       <a href="#securite">Sécurité</a>
@@ -227,6 +227,7 @@
       <a href="espace-vendeurs.html">Espace vendeurs</a>
     </nav>
     <a class="btn btn-primary" href="#telecharger">Télécharger</a>
+    <button class="menu-b" type="button" popovertarget="menu" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path class="ferme" d="M4 7h16M4 12h16M4 17h16"/><path class="ouvert" d="m6 6 12 12M18 6 6 18"/></svg></button>
   </div>
   <div class="progress" id="progress"></div>
 </header>
@@ -714,6 +715,6 @@
   </div>
 </footer>
 
-<script src="assets/js/site.js?v=20270102"></script>
+<script src="assets/js/site.js?v=20270102b"></script>
 </body>
 </html>

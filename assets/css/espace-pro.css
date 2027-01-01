@@ -65,7 +65,7 @@
 .ps-titre{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem 1.5rem}
 
 /* Compteurs */
-.ps-tuiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(15.625rem,1fr));gap:.875rem}
+.ps-tuiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15.625rem),1fr));gap:.875rem}
 .ps-tuile{padding:1.375rem 1.5rem 1.25rem;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.25rem 1rem;align-items:end;overflow:hidden}
 .ps-etq{grid-column:1/-1;font-family:var(--display);font-size:.95rem;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
 .ps-tuile b{grid-column:1;font-family:var(--display);font-weight:700;font-size:clamp(3.6rem,7vw,5rem);line-height:.92;letter-spacing:-.01em;font-variant-numeric:tabular-nums;text-shadow:0 0 1.75rem color-mix(in srgb,var(--signal) 60%,transparent)}
@@ -142,7 +142,7 @@
 .ps-barre span{display:block;height:100%;border-radius:.1875rem;background:linear-gradient(90deg,var(--action),var(--glow));box-shadow:0 0 .625rem var(--ps-halo)}
 
 /* Chiffre d'affaires */
-.ps-tuiles-ca{grid-template-columns:repeat(auto-fit,minmax(20rem,1fr))}
+.ps-tuiles-ca{grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr))}
 .ps-tuiles-ca .ps-tuile b{grid-column:1/-1;font-size:clamp(2.6rem,5.4vw,4rem);white-space:nowrap}
 .ps-tuiles-ca .ps-tuile small{grid-column:1/-1}
 .ps-entete-ca,.ps-table-ca li{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(2,minmax(4.5rem,.5fr)) repeat(2,minmax(7.5rem,.9fr));gap:.75rem;align-items:center}
