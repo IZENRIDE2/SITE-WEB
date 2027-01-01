@@ -64,7 +64,7 @@ if ($etat === 'valide' && $forfaitsOuverts && ($_SERVER['REQUEST_METHOD'] ?? '')
     if (!isset(IZR_QR_FORFAITS[$formule])) {
         $erreurVendeur = 'Choisissez un forfait.';
     } elseif ($codeVendeurSaisi === '' && !$sansCode) {
-        $erreurVendeur = 'Saisissez le code vendeur donné par votre vendeur, ou cochez « Je n\'ai pas de code vendeur ».';
+        $erreurVendeur = "Saisissez le code vendeur donné par votre vendeur, ou cochez «\u{00A0}Je n'ai pas de code vendeur\u{00A0}».";
     } elseif ($codeVendeurSaisi !== '' && ($codeVendeur === '' || !izr_code_vendeur_valide($codeVendeur, $id))) {
         $erreurVendeur = 'Ce code vendeur n\'est pas reconnu dans ce magasin. Vérifiez-le avec votre vendeur : six caractères, lettres et chiffres.';
     } else {
