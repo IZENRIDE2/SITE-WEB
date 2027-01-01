@@ -278,7 +278,7 @@ function izr_tb_vendeurs(array $ids, array $c, string $role, string $jeton, arra
         echo '</tbody></table></div><p class="tb2-note">Forfaits, résiliations et montants : période affichée. Les remboursements sont déduits de l\'encaissé. Un code fermé n\'est plus accepté au paiement ; les ventes déjà faites restent attribuées.</p>';
     }
     $lienFormation = 'https://izenride.fr/formation-vendeurs.php' . ($role === 'magasin' ? '?magasin=' . rawurlencode($ids[0]) : '');
-    echo '<p class="tb2-note"><b>Former un vendeur.</b> Transmettez-lui ce lien : <a href="' . izr_h($lienFormation) . '">' . izr_h($lienFormation) . '</a>. Il suit la formation sur son téléphone (20 minutes), répond au questionnaire, et reçoit son code vendeur par e-mail. Vous êtes prévenu à chaque nouveau vendeur formé.</p>';
+    echo '<p class="tb2-note"><b>Former un vendeur.</b> Transmettez-lui ce lien : <a href="' . izr_h($lienFormation) . '">' . izr_h($lienFormation) . '</a>. Il suit la formation sur son téléphone (25 minutes), répond au questionnaire, et reçoit son code vendeur par e-mail. Vous êtes prévenu à chaque nouveau vendeur formé.</p>';
     echo '<form method="post" action="/espace-pro.html#vendeurs" class="tb2-ajout"><input type="hidden" name="jeton" value="' . $jeton . '"><input type="hidden" name="action" value="vendeur_code_creer">'
         . '<h3>Créer un code vendeur sans formation</h3>';
     if ($role === 'magasin') {
