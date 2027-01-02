@@ -44,7 +44,7 @@
     <p class="doc__sub">Conforme RGPD</p>
     <div class="doc__meta">
       <span><b>Version</b><i>v3.9</i></span>
-      <span><b>Dernière mise à jour</b><i>16 octobre 2026</i></span>
+      <span><b>Dernière mise à jour</b><i>2 janvier 2027</i></span>
       <span><b>Droit applicable</b><i>RGPD · UE</i></span>
       <span><b>Lecture</b><i>~10 min</i></span>
     </div>
@@ -143,7 +143,7 @@
     <p>Les destinataires de vos données, et ce que chacun reçoit. Chaque ligne correspond à un service appelé par l'application, nos fonctions serveur, notre site ou nos sauvegardes. Une ligne marquée « lorsque la fonction est activée » décrit un service prévu par le code, qui ne reçoit rien tant que cette fonction n'est pas activée.</p>
     <table class="info-card">
       <tbody>
-        <tr><th>Supabase</th><td>Hébergeur : compte, profil, messages, contenus, et ta localisation — positions, trajets enregistrés, alertes SOS —, conservés dans l’UE — AWS eu-central-1 (Francfort). C’est aussi le proxy serveur cité plus bas : nos fonctions serveur s’exécutent dans la région de Supabase la plus proche de qui les appelle (votre appareil, ou le serveur de notre site), qui peut se trouver hors de l’Union européenne — pour un appel depuis la France, Zurich (Suisse).</td></tr>
+        <tr><th>Supabase</th><td>Hébergeur : compte, profil, messages, contenus, et ta localisation — positions, trajets enregistrés, alertes SOS —, conservés dans l’UE — AWS eu-central-1 (Francfort). C’est aussi le proxy serveur cité plus bas : nos fonctions serveur s’exécutent dans la région de Supabase la plus proche de qui les appelle (votre appareil, ou le serveur de la page de suivi), qui peut se trouver hors de l’Union européenne — pour un appel depuis la France, Zurich (Suisse).</td></tr>
         <tr><th>OpenFreeMap</th><td>Fonds de carte : les tuiles demandées révèlent la zone que vous consultez — dans l’application, et sur la page de suivi qu’ouvre le proche à qui vous partagez votre position.</td></tr>
         <tr><th>GraphHopper</th><td>France et étranger — itinéraires : départ, arrivée et étapes. Via notre proxy serveur.</td></tr>
         <tr><th>Google (Places)</th><td>Recherche de lieux : texte saisi et position de référence. Via notre proxy serveur.</td></tr>
@@ -158,8 +158,8 @@
         <tr><th>La marque qui vous vend</th><td>Lorsque le paiement en ligne est ouvert sur votre version, la marque à qui vous achetez une pièce reçoit votre commande (pièces, montant, suivi, demandes de retour) et, pour l'expédier, l'adresse de livraison ; votre adresse e-mail lui parvient par son compte Stripe. Du côté de la marque, seuls ses membres habilités peuvent lire l'adresse dans IzenRide, une fois la commande payée ; chaque lecture est enregistrée, et l'adresse ne leur est plus accessible 180 jours après la fin de la commande. Ce que la marque a déjà reçu de son côté, notamment dans son compte Stripe, relève de sa propre conservation.</td></tr>
         <tr><th>Resend</th><td>Envoi des e-mails liés à votre compte (confirmation d'adresse, réinitialisation du mot de passe) : votre adresse e-mail et le lien ou le code que contient le message.</td></tr>
         <tr><th>GitHub (Actions) et Cloudflare (R2)</th><td>Sauvegardes : chaque jour, un serveur de GitHub réalise une copie complète de notre base de données — donc de toutes les données décrites dans cette politique — et la dépose dans un espace de stockage Cloudflare R2. Ces copies ne sont pas effacées automatiquement à ce jour (article 6).</td></tr>
-        <tr><th>Vercel</th><td>Hébergement de notre site — dont la page de suivi qu’ouvre le proche à qui vous partagez votre position, préparée par ses serveurs aux États-Unis à partir de votre prénom ou pseudo, de votre photo de profil, de votre position (avec votre vitesse et votre cap) et, pendant un guidage, de votre destination, de votre itinéraire et de vos étapes ; le code à cinq chiffres que tape ce proche y transite aussi — et de la console d'administration par laquelle l'équipe d'IzenRide consulte les données des comptes, pour l'assistance, la sécurité et la modération.</td></tr>
-        <tr><th>OVH</th><td>Messagerie de nos adresses e-mail, dont direction@izenride.com : les courriels que vous nous adressez, notamment pour exercer vos droits.</td></tr>
+        <tr><th>Vercel</th><td>Hébergement d'app.izenride.fr — dont la page de suivi qu’ouvre le proche à qui vous partagez votre position, préparée par ses serveurs aux États-Unis à partir de votre prénom ou pseudo, de votre photo de profil, de votre position (avec votre vitesse et votre cap) et, pendant un guidage, de votre destination, de votre itinéraire et de vos étapes ; le code à cinq chiffres que tape ce proche y transite aussi — et de la console d'administration par laquelle l'équipe d'IzenRide consulte les données des comptes, pour l'assistance, la sécurité et la modération. Redirection de l'adresse izenride.com vers notre site.</td></tr>
+        <tr><th>OVH</th><td>Hébergement de notre site izenride.fr, en France : les données techniques de chaque visite (adresse IP, agent utilisateur) et ce que vous saisissez dans ses formulaires. Messagerie de nos adresses e-mail, dont direction@izenride.com : les courriels que vous nous adressez, notamment pour exercer vos droits.</td></tr>
         <tr><th>Google (Firebase)</th><td>Hébergement de l'ancienne version d'IzenRide, qui y conserve encore les données des comptes créés avec elle, jusqu'à sa fermeture. Quelques photos de profil reprises de cette version y sont encore stockées : votre appareil les télécharge depuis les serveurs de Google lorsqu'il les affiche, jusqu'à leur rapatriement chez notre hébergeur.</td></tr>
       </tbody>
     </table>
@@ -200,32 +200,16 @@
   <article id="hebergement">
     <h3><span class="art-num">Article 7</span>Hébergement</h3>
     <!--
-      🔴 CETTE PHRASE SE CONTREDISAIT AVEC CELLE D'EN DESSOUS, DANS LE MÊME
-      ARTICLE. Elle disait « Le site vitrine izenride.com est hébergé par OVH
-      SAS » trois lignes avant « la page que vous lisez est servie par Vercel
-      Inc. » — or `izenride.com` est justement une redirection 308 vers
-      `izenride.fr`, qui sert CETTE page. Deux affirmations opposées sur le même
-      hébergeur, à quinze lignes d'écart, dans un document opposable.
-
-      Mesuré le 2026-09-12 : izenride.com et izenride.fr résolvent tous deux en
-      216.198.79.1 (Vercel), et `curl -sI https://izenride.com/` rend
-      « 308 Permanent Redirect -> https://izenride.fr/ — Server: Vercel ».
-
-      ⚠️ Le rôle qui RESTE chez OVH — courrier (MX mx0…mx4.mail.ovh.net) et zone
-      DNS (NS ns107.ovh.net) — est nommé dans `mentions-legales.html`, article 2.
-      Il n'a pas sa place ici : cet article-là parle d'HÉBERGEMENT DE DONNÉES,
-      et y remettre « OVH » ferait revenir la confusion qu'on vient de retirer.
+      Mesures du 2027-01-02 : voir le commentaire de mentions-legales.html, article 2. Le site est revenu chez un hébergeur
+      de l'Union européenne ; le paragraphe « État transitoire », qui annonçait ce retour, a donc disparu comme il le demandait.
     -->
-    <p>Les données de l'Application sont hébergées dans l'Union européenne : infrastructure Supabase, région AWS eu-central-1 (Francfort, Allemagne). Le site vitrine izenride.fr — ainsi que izenride.com, qui redirige vers lui — n'est plus hébergé par OVH SAS : il est servi par Vercel Inc., comme indiqué ci-dessous.</p>
+    <p>Les données de l'Application sont hébergées dans l'Union européenne : infrastructure Supabase, région AWS eu-central-1 (Francfort, Allemagne). Le site izenride.fr, sur lequel vous lisez cette page, est hébergé par OVH SAS (2 rue Kellermann, 59100 Roubaix, France), sur des serveurs situés à Gravelines, en France.</p>
     <div class="callout callout--ok">
       <b>Hébergement UE</b>
       Aucune donnée de l'Application n'est stockée hors de l'Union européenne par notre hébergeur.
     </div>
-    <p><b>La page que vous lisez</b> est en revanche servie par <b>Vercel Inc.</b> (440 N Barranca Avenue #4133, Covina, CA 91723, États-Unis), depuis un serveur situé aux États-Unis. Ce site ne collecte aucune information que vous saisiriez, mais les données techniques inhérentes à toute connexion — adresse IP, agent utilisateur — y sont traitées en dehors de l'Union européenne à chaque visite. L'accord de traitement des données de Vercel prévoit, pour ce transfert, les <b>clauses contractuelles types</b> de la Commission européenne (décision d'exécution (UE) 2021/914).</p>
-    <div class="callout callout--warn">
-      <b>État transitoire</b>
-      Le retour de ce site chez un hébergeur situé dans l'Union européenne est prévu. Le jour où il aura lieu, ce paragraphe devra disparaître — et pas avant.
-    </div>
+    <p>Les données techniques inhérentes à toute connexion à ce site — adresse IP, agent utilisateur — sont donc traitées dans l'Union européenne.</p>
+    <p><b>Deux adresses font exception</b> : izenride.com, qui ne fait que rediriger vers izenride.fr, et app.izenride.fr, où s'ouvre la page de suivi. Elles sont servies par <b>Vercel Inc.</b> (440 N Barranca Avenue #4133, Covina, CA 91723, États-Unis). Les données techniques de ces connexions peuvent y être traitées en dehors de l'Union européenne, et la page de suivi est préparée aux États-Unis à partir des données décrites à l'article 5. L'accord de traitement des données de Vercel prévoit, pour ce transfert, les <b>clauses contractuelles types</b> de la Commission européenne (décision d'exécution (UE) 2021/914).</p>
   </article>
 
   <article id="droits">
@@ -291,15 +275,7 @@
       Les huit pages du site (accueil, CGU, CGV, mentions légales, confidentialité, suppression de compte, aide et support, licences open source) ne chargent que des fichiers servis depuis le même domaine : feuilles de style, scripts et images. Aucune balise ne pointe vers un autre domaine, aucune police d'écriture n'est téléchargée (seules les polices déjà présentes sur votre appareil sont utilisées), et aucune mesure d'audience, régie publicitaire ou bouton de réseau social n'est présent. La carte animée de la page d'accueil est dessinée localement par votre navigateur : aucune tuile cartographique n'est demandée à un service extérieur. Le seul échange possible avec l'extérieur est celui décrit ci-dessous, et il n'a lieu que si vous soumettez le formulaire.
     </div>
     <h4>14.2 Hébergement du site</h4>
-    <!--
-      🔴 LA MÊME CONTRADICTION QU'À L'ARTICLE 7, EN PIRE : DANS UNE SEULE PHRASE.
-      Elle disait « Ce site est servi par Vercel Inc. ; le site vitrine
-      izenride.com est hébergé par OVH SAS » — deux hébergeurs pour un seul
-      site, séparés par un point-virgule. Le « site vitrine » et « ce site »
-      sont le même objet depuis que izenride.com redirige (308) vers
-      izenride.fr. Mesuré le 2026-09-12, cf. article 7.
-    -->
-    <p>Ce site est servi par Vercel Inc. (États-Unis), sous les deux noms de domaine izenride.fr et izenride.com — le second redirigeant vers le premier. Les conséquences de l'hébergement hors Union européenne sont détaillées à l'article 7.</p>
+    <p>Ce site est hébergé par OVH SAS, en France, à l'adresse izenride.fr. L'adresse izenride.com, servie par Vercel Inc. (États-Unis), ne fait que rediriger vers lui. Le détail figure à l'article 7.</p>
   </article>
 
   <footer class="doc__foot">
@@ -310,6 +286,7 @@
     </div>
     <h2>Historique des versions</h2>
     <ul>
+      <li><b>Révision du site</b> — 2027-01-02 — Sur ce site seulement : hébergement mis à jour (articles 5, 7 et 14.2). Le site izenride.fr est hébergé par OVH SAS, en France, et non plus par Vercel Inc. ; Vercel Inc. continue d'héberger app.izenride.fr (dont la page de suivi) et la console d'administration, et d'assurer la redirection d'izenride.com. L'encadré « État transitoire » de l'article 7, qui annonçait ce retour dans l'Union européenne, est retiré.</li>
       <li><b>v3.9</b> — 2026-10-16 — Commandes Marketplace payées (lorsque le paiement en ligne est ouvert) : données d'une commande (contenu, montant, suivi, motif d'un retour, adresse de livraison et de facturation, conservée chiffrée) ; finalité et base légale ; Stripe (paiement : adresse e-mail, adresse de livraison, carte saisie chez Stripe, données de l'appareil contre la fraude) et la marque qui vend (commande et adresse de livraison, lectures enregistrées) ajoutés aux destinataires. Suppression du compte : reportée tant qu'une commande payée est en cours (paiement, expédition, livraison, délai de retour de 14 jours, retour, remboursement ou litige), puis effectuée automatiquement ; l'application le signale lors de la demande. Durées : commandes payées conservées sans lien avec le compte après sa suppression, texte des demandes de retour effacé ; adresse de livraison d'une commande effacée au plus 180 jours après la fin de la commande, même après la suppression du compte. Contrôle automatisé des contenus (nouvel article 3.6) : textes contenant des propos haineux, violents ou à caractère sexuel refusés dans les messages, les sorties, le profil et les annonces ; lorsque la Marketplace est ouverte au compte, messages avec un acheteur ou un vendeur analysés (numéro de téléphone, adresse e-mail, moyen de paiement, contact hors de l'application, moyen de paiement à risque) sans être bloqués, avec un rappel de sécurité et un signalement à la modération qui ne recopie jamais la valeur trouvée ; annonces comparées à une liste d'objets interdits (refus ou examen par la modération) ; motif communiqué au vendeur dont l'annonce est refusée ou suspendue. Durées : annonces, conservées tant que le compte qui les a publiées existe, avec leur journal de modération ; réservations sans paiement, supprimées avec le compte de l'acheteur ; signalements automatiques des messages, supprimés avec le message ; la mention d'une durée nécessaire au traitement des litiges est retirée. <em>(en vigueur)</em></li>
       <li><b>Révision du site</b> — 2026-10-16 — Sur ce site seulement : la v3.8, publiée dans l'application le 1er octobre 2026, n'avait pas été reportée ici ; elle l'est avec la v3.9. Le texte destiné aux personnes enregistrées comme contacts d'urgence, qui forme l'article 8 dans l'application, est ici l'article 13 ; « Ce site web » devient l'article 14. À l'article 7, le transfert lié à l'hébergement de ce site est décrit comme couvert par les clauses contractuelles types que prévoit l'accord de traitement des données de Vercel.</li>
       <li><b>v3.8</b> — 2026-10-01 — Contacts d'urgence : ce qui est conservé (nom, numéro, lien facultatif ; aucune adresse e-mail conservée) ; IzenRide ne leur envoie aucun message en tant que contacts d'urgence ; le membre doit les informer de cet enregistrement ; nouvel article 8 destiné aux personnes enregistrées comme contacts d'urgence (source, accès, destinataires, durée, copie gardée avec une alerte SOS et réduite à sa fin, droits, CNIL). Alerte SOS : les contacts d'urgence ne sont pas prévenus par IzenRide. Destinataires : liste complétée (Resend pour les e-mails de compte, GitHub Actions et Cloudflare R2 pour les sauvegardes, Vercel pour le site, la page de suivi d'un partage préparée aux États-Unis et la console d'administration, OVH pour la messagerie de nos adresses, Google Firebase pour l'ancienne version et quelques photos de profil, E-Control pour les prix des carburants en Autriche) ; OpenFreeMap aussi sur la page de suivi ; contenu des notifications relayées par Expo précisé, et vérification des mises à jour ; hébergement de Sentry précisé ; lieu d'exécution des fonctions serveur précisé ; la mention d'une liste fermée de destinataires est retirée ; les destinataires sont, pour la plupart, des sous-traitants ; plusieurs sont établis hors de l'Union européenne. Durées : contacts d'urgence ; copies de sauvegarde, qui ne sont pas effacées automatiquement à ce jour ; pièces jointes de conversation, sans purge automatique active.</li>
