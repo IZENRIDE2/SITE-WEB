@@ -38,46 +38,47 @@ if ($izrEstVendeur) {
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 <link rel="preload" href="assets/fonts/barlow-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/fonts.css?v=20261020">
-<link rel="stylesheet" href="assets/css/site.css?v=20261210b">
-<link rel="stylesheet" href="assets/css/page.css?v=20261102">
+<link rel="stylesheet" href="assets/css/site.css?v=20270102b">
+<link rel="stylesheet" href="assets/css/page.css?v=20270102b">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "IzenRide", "item": "https://izenride.fr/"}, {"@type": "ListItem", "position": 2, "name": "Espace pro", "item": "https://izenride.fr/espace-pro.html"}]}</script>
 <style>
-.pro-acces{max-width:460px;margin:clamp(40px,8vw,96px) auto;padding:0 20px}
-.pro-acces h1{font-family:var(--body);font-weight:700;font-size:clamp(2rem,4vw,2.8rem);line-height:1.05;letter-spacing:-.03em;margin:14px 0 12px}
-.pro-acces .lede{color:var(--mute);margin:0 0 28px}
-.pro-carte{background:var(--deck);border:1px solid var(--line);border-radius:var(--r-lg);padding:28px;display:flex;flex-direction:column;gap:18px}
-.pro-champ{display:flex;flex-direction:column;gap:6px}
+.pro-acces{max-width:28.75rem;margin:clamp(2.5rem,8vw,6rem) auto;padding:0 1.25rem}
+.pro-acces h1{font-family:var(--body);font-weight:700;font-size:clamp(2rem,4vw,2.8rem);line-height:1.05;letter-spacing:-.03em;margin:.875rem 0 .75rem}
+.pro-acces .lede{color:var(--mute);margin:0 0 1.75rem}
+.pro-carte{background:var(--deck);border:1px solid var(--line);border-radius:var(--r-lg);padding:1.75rem;display:flex;flex-direction:column;gap:1.125rem}
+.pro-champ{display:flex;flex-direction:column;gap:.375rem}
 .pro-champ label{font-size:.95rem;font-weight:500}
-.pro-champ input{min-height:48px;box-sizing:border-box;padding:0 14px;border:1px solid #5A6375;border-radius:10px;background:var(--asphalt);color:var(--ink);font:inherit}
+.pro-champ input{min-height:3rem;box-sizing:border-box;padding:0 .875rem;border:1px solid #5A6375;border-radius:.625rem;background:var(--asphalt);color:var(--ink);font:inherit}
 .pro-champ input:focus{outline:2px solid var(--glow);outline-offset:2px}
-.pro-carte .btn{min-height:50px;justify-content:center;border:0;cursor:pointer;font:inherit;font-weight:600}
-.pro-alerte{margin:0;padding:12px 14px;border:1px solid var(--sos);border-radius:10px;background:#1A0F10;color:var(--ink);font-size:.95rem}
+.pro-carte .btn{min-height:3.125rem;justify-content:center;border:0;cursor:pointer;font:inherit;font-weight:600}
+.pro-alerte{margin:0;padding:.75rem .875rem;border:1px solid var(--sos);border-radius:.625rem;background:#1A0F10;color:var(--ink);font-size:.95rem}
 .pro-note{margin:0;font-size:.9rem;color:var(--mute)}
 .pro-barre{border-bottom:1px solid var(--line);background:var(--deck)}
-.pro-barre .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;padding-block:10px;font-size:.95rem;color:var(--mute)}
+.pro-barre .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem 1.5rem;padding-block:.625rem;font-size:.95rem;color:var(--mute)}
 .pro-barre form{margin:0}
-.pro-validation{max-width:520px}
+.pro-validation{max-width:32.5rem}
 .pro-validation .btn{background:var(--action);color:white}
 .pro-validation h2{font-family:var(--body);font-size:1.5rem;font-weight:600;margin:0;text-transform:none;letter-spacing:-.01em}
 .pro-validation h2::before{content:none}
-.pro-case{display:flex;gap:10px;align-items:flex-start;font-size:.95rem}
-.pro-case input{width:20px;height:20px;flex:none;margin-top:2px;accent-color:var(--action)}
-.pro-vues{display:flex;flex-wrap:wrap;gap:4px}
-.pro-vues a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;color:var(--mute);font-weight:600;text-decoration:none}
+.pro-case{display:flex;gap:.625rem;align-items:flex-start;font-size:.95rem}
+.pro-case input{width:1.25rem;height:1.25rem;flex:none;margin-top:2px;accent-color:var(--action)}
+.pro-vues{display:flex;flex-wrap:wrap;gap:.25rem}
+.pro-vues a{display:inline-flex;align-items:center;min-height:2.75rem;padding:0 .875rem;border-radius:.625rem;color:var(--mute);font-weight:600;text-decoration:none}
 .pro-vues a:hover{color:var(--ink)}
 .pro-vues a[aria-current="page"]{color:var(--ink);background:var(--asphalt);box-shadow:inset 0 0 0 1px var(--line)}
 .pro-vues .pro-special{color:var(--ink);box-shadow:inset 0 0 0 1px var(--signal)}
 .pro-vues .pro-special:hover{background:var(--action)}
-#relier{scroll-margin-top:84px}
-.pro-barre button{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+#relier{scroll-margin-top:5.25rem}
+.pro-barre button{min-height:2.75rem;padding:0 1rem;border:1px solid var(--line);border-radius:.625rem;background:transparent;color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
 </style>
-<link rel="stylesheet" href="assets/css/espace-pro.css?v=20261127h">
+<link rel="stylesheet" href="assets/css/espace-pro.css?v=20270102b">
+<script defer src="assets/js/fiches.js?v=20270102b"></script>
 <?php if ($izrVue === 'apercu') : ?>
-<link rel="stylesheet" href="assets/css/tableaux-de-bord.css?v=20261220a">
-<script defer src="assets/js/tableaux-de-bord.js?v=20261220a"></script>
+<link rel="stylesheet" href="assets/css/tableaux-de-bord.css?v=20270102b">
+<script defer src="assets/js/tableaux-de-bord.js?v=20270102b"></script>
 <?php endif; ?>
 <?php if ($izrVue === 'stats' || $izrVue === 'accueil') : ?>
-<link rel="stylesheet" href="assets/css/tableau-de-bord-2.css?v=20261230a">
+<link rel="stylesheet" href="assets/css/tableau-de-bord-2.css?v=20270102b">
 <script defer src="assets/js/tableau-de-bord-2.js?v=20261227a"></script>
 <?php endif; ?>
 </head>
@@ -87,7 +88,7 @@ if ($izrEstVendeur) {
 <header class="top solid">
   <div class="wrap">
     <a class="brand" href="/" aria-label="IzenRide, accueil"><img src="assets/img/logo.png" alt="" width="36" height="36"><span>Izen<b>Ride</b></span></a>
-    <nav class="nav" aria-label="Navigation principale">
+    <nav class="nav" id="menu" popover aria-label="Navigation principale">
       <a href="gps-moto-gratuit.html">GPS moto</a>
       <a href="communaute-moto.html">Communauté</a>
       <a href="sorties-moto.html">Sorties</a>
@@ -97,6 +98,7 @@ if ($izrEstVendeur) {
       <a href="espace-vendeurs.html"<?= $izrEstVendeur ? ' aria-current="page"' : '' ?>>Espace vendeurs</a>
     </nav>
     <a class="btn btn-primary" href="/#telecharger">Télécharger</a>
+    <button class="menu-b" type="button" popovertarget="menu" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path class="ferme" d="M4 7h16M4 12h16M4 17h16"/><path class="ouvert" d="m6 6 12 12M18 6 6 18"/></svg></button>
   </div>
 </header>
 

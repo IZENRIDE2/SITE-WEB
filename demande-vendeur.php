@@ -60,11 +60,11 @@ function izr_vd_page(string $titre, string $corps, int $code): void
     echo '<!doctype html><html lang="fr"><head><meta charset="utf-8">'
         . '<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">'
         . '<title>' . $t . ' | IzenRide</title>'
-        . '<link rel="stylesheet" href="assets/css/fonts.css?v=20261020"><link rel="stylesheet" href="assets/css/site.css?v=20261210b">'
-        . '<link rel="stylesheet" href="assets/css/page.css?v=20261102"></head><body class="page">'
+        . '<link rel="stylesheet" href="assets/css/fonts.css?v=20261020"><link rel="stylesheet" href="assets/css/site.css?v=20270102b">'
+        . '<link rel="stylesheet" href="assets/css/page.css?v=20270102b"></head><body class="page">'
         . '<header class="top solid"><div class="wrap"><a class="brand" href="/" aria-label="IzenRide, accueil">'
         . '<img src="assets/img/logo.png" alt="" width="36" height="36"><span>Izen<b>Ride</b></span></a></div></header>'
-        . '<main id="contenu" class="wrap" style="padding-block:140px 90px"><div class="prose"><h1 style="font-size:clamp(2rem,4vw,3rem);margin:0 0 18px">'
+        . '<main id="contenu" class="wrap" style="padding-block:8.75rem 5.625rem"><div class="prose"><h1 style="font-size:clamp(2rem,4vw,3rem);margin:0 0 1.125rem">'
         . $t . '</h1>' . $corps . '</div></main></body></html>';
     exit;
 }
@@ -127,7 +127,7 @@ if ($erreurs) {
         $liste .= '<li>' . htmlspecialchars($e, ENT_QUOTES, 'UTF-8') . '</li>';
     }
     izr_vd_page('Demande incomplète', '<p>Votre demande n\'a pas été envoyée. Corrigez ces points :</p><ul>' . $liste . '</ul>'
-        . '<p style="margin-top:18px">Le bouton Retour de votre navigateur vous ramène au formulaire avec vos réponses.</p>'
+        . '<p style="margin-top:1.125rem">Le bouton Retour de votre navigateur vous ramène au formulaire avec vos réponses.</p>'
         . '<p><a class="more" href="/espace-vendeurs.html#demande">Revenir au formulaire</a></p>', 422);
 }
 
